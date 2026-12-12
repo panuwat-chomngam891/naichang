@@ -192,6 +192,17 @@ svg text{font-family:var(--font)}
 .calc-open-btn{border-color:#C99700;background:var(--yellow-soft)}
 @media (min-width:1150px){body.calc-open main{margin-right:330px;margin-left:max(14px,calc((100vw - 1330px)/2))}}
 @media (max-width:1149px){.calc{top:auto;bottom:100px;width:min(300px,calc(100vw - 24px));max-height:70vh}}
+@media (max-width:700px){
+ .calc{left:0;right:0;bottom:0;top:auto;width:auto;max-height:none;border-radius:16px 16px 0 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px;z-index:40}
+ .calc-hd{font-size:.95rem} .calc-x{padding:2px 12px}
+ .calc .disp{padding:4px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+ .calc .disp .ex{font-size:1.15rem;min-height:1.4em;order:2} .calc .disp .pv{font-size:.9rem;min-height:0;order:1}
+ .calc .keys{gap:5px} .calc .keys button{min-height:40px;font-size:1rem}
+ .calc .calc-put{padding:6px;font-size:.95rem}
+ .calc .calc-kbd,.calc .tape{display:none}
+ body.calc-open{padding-bottom:380px}
+ body.calc-open .mentor{display:none}
+}
 @media (prefers-reduced-motion:no-preference){input.flash{animation:fl .7s}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 5px #F2B705}}}
 .credit{position:fixed;left:8px;top:auto;bottom:2px;font-size:.68rem;color:var(--muted);margin:0;z-index:1;pointer-events:none;opacity:.8}
 </style>
@@ -478,7 +489,7 @@ function calcDraw(){
   <div class="keys">${CALC_KEYS.map(([k,c])=>`<button type="button" class="${c}${k==='='?' wide':''}" data-k="${k}">${k}</button>`).join('')}</div>
   <button type="button" class="btn sm calc-put" id="c-put" ${CALC.ans===null?'disabled':''}>ใส่ผลลัพธ์ในช่องคำตอบ${CALC.ans!==null?` (${fmtN(CALC.ans)})`:''}</button>
   ${CALC.hist.length?`<div class="tape"><div class="small" style="opacity:.7">ประวัติ (แตะเพื่อใช้ผลซ้ำ)</div>${CALC.hist.slice(-5).reverse().map((h,i)=>`<button type="button" class="tp" data-v="${h.v}">${esc(h.ex)} = <b>${fmtN(h.v)}</b></button>`).join('')}</div>`:''}
-  <div class="small" style="opacity:.6">ใช้แป้นพิมพ์ได้: ตัวเลข + − * / ( ) Enter และ Backspace</div>
+  <div class="small calc-kbd" style="opacity:.6">ใช้แป้นพิมพ์ได้: ตัวเลข + − * / ( ) Enter และ Backspace</div>
  </aside>`;
  r.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>calcKey(b.dataset.k)));
  r.querySelectorAll('.tp').forEach(b=>b.addEventListener('click',()=>{ CALC.ex+=b.dataset.v; calcDraw(); }));
@@ -517,6 +528,8 @@ document.addEventListener('keydown',e=>{
 const calcBtn=()=>`<button type="button" class="btn sm calc-open-btn" data-calc="1">เปิดเครื่องคิดเลข</button>`;
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-calc]'); if(b) calcToggle(true); });
 CALC.open=!!S.settings.calc; calcDraw();
+
+document.addEventListener('focusin',e=>{ const t=e.target; if(!CALC.open||!t.matches||!t.matches('input,textarea')||t.closest('.calc')) return; if(innerWidth>700) return; setTimeout(()=>{ const r=t.getBoundingClientRect(); const sheet=document.querySelector('.calc'); const top=sheet?sheet.getBoundingClientRect().top:innerHeight; if(r.bottom>top-12) scrollBy({top:r.bottom-top+60,behavior:'smooth'}); },250); });
 // ================= mini-games =================
 const NI=(id,label,unit,w=110)=>`<div class="inp"><label for="${id}">${label}</label><input id="${id}" inputmode="decimal" autocomplete="off" style="width:${w}px"><span>${unit||''}</span></div>`;
 const gv=(root,id)=>parseNum(root.querySelector('#'+id).value);
