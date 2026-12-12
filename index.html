@@ -28,7 +28,7 @@ h1{font-size:1.5rem}h2{font-size:1.25rem}h3{font-size:1.08rem}
 .tnav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .tnav button{background:transparent;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;padding:5px 10px;cursor:pointer;font-size:.88rem}
 .tnav button:hover{border-color:var(--yellow)}
-main{max-width:1000px;margin:0 auto;padding:14px 14px 120px}
+main{max-width:1000px;margin:0 auto;padding:14px 14px 40px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-align:center}
 .btn:hover{border-color:var(--ink)}
 .btn.pri{background:var(--yellow);border-color:#C99700;color:#2a2100}
@@ -78,6 +78,15 @@ svg{display:block}
 .mentor .ava{cursor:pointer;pointer-events:auto}
 .mentor.mini .bubble,.mentor.mini .sbtn{display:none}
 .mentor.mini .inner{justify-content:flex-start}
+@media (max-width:700px){
+ .mentor{padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+ .mentor .inner{gap:6px}
+ .mentor img.ava{width:60px;height:60px;margin-bottom:-6px}
+ .bubble{font-size:.95rem;padding:8px 11px;max-height:32vh;overflow:auto}
+ .calc-fab{bottom:auto;top:50%;right:8px;width:54px;height:54px;padding:0;justify-content:center;border-radius:50%}
+ .calc-fab span{display:none}
+ .credit{margin-bottom:200px}
+}
 /* stage */
 .stage{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
 .stage svg{width:100%;height:auto}
@@ -204,7 +213,7 @@ svg text{font-family:var(--font)}
  body.calc-open .mentor{display:none}
 }
 @media (prefers-reduced-motion:no-preference){input.flash{animation:fl .7s}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 5px #F2B705}}}
-.credit{position:fixed;left:8px;top:auto;bottom:2px;font-size:.68rem;color:var(--muted);margin:0;z-index:1;pointer-events:none;opacity:.8}
+.credit{text-align:center;font-size:.7rem;color:var(--muted);margin:0 0 170px;opacity:.8}
 </style>
 </head>
 <body>
