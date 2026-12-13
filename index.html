@@ -15,10 +15,6 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-/* ปิดการซูมเมื่อแตะสองครั้ง (iOS) แต่ยังถ่างนิ้วซูมได้ */
-html{touch-action:manipulation;-webkit-text-size-adjust:100%}
-button,a,input,select,label,.calc,.calc *{touch-action:manipulation}
-.calc{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--font)}
 button{font:inherit;color:inherit}
 h1,h2,h3{margin:0;line-height:1.3;font-weight:700;text-wrap:balance}
@@ -91,6 +87,7 @@ svg{display:block}
  .calc-fab span{display:none}
  .credit{margin-bottom:200px}
 }
+@media (prefers-reduced-motion:no-preference){.vsvg .show .cupb{animation:cupb .55s ease-in infinite}@keyframes cupb{0%,100%{transform:translateY(0)}35%{transform:translateY(-12px)}45%{transform:translateY(0)}}}
 /* stage */
 .stage{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
 .stage svg{width:100%;height:auto}
@@ -210,12 +207,10 @@ svg text{font-family:var(--font)}
  .calc-hd{font-size:.95rem} .calc-x{padding:2px 12px}
  .calc .disp{padding:4px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
  .calc .disp .ex{font-size:1.15rem;min-height:1.4em;order:2} .calc .disp .pv{font-size:.9rem;min-height:0;order:1}
- .calc .keys{gap:4px} .calc .keys button{min-height:36px;font-size:1rem}
+ .calc .keys{gap:5px} .calc .keys button{min-height:40px;font-size:1rem}
  .calc .calc-put{padding:6px;font-size:.95rem}
  .calc .calc-kbd,.calc .tape{display:none}
- body.calc-open{padding-bottom:var(--calc-h,380px)}
- .calc.mini .keys,.calc.mini .calc-put{display:none}
- .calc-hd .calc-btns{display:flex;gap:6px}
+ body.calc-open{padding-bottom:380px}
  body.calc-open .mentor{display:none}
 }
 @media (prefers-reduced-motion:no-preference){input.flash{animation:fl .7s}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 5px #F2B705}}}
@@ -480,7 +475,7 @@ $('#go-map').addEventListener('click',()=>go('map'));
 const M=()=>$('#main');
 document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=file])')) setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),50); });
 // ================= calculator (docked on wide screens, floating on small) =================
-const CALC={open:false,mini:false,ex:'',ans:null,hist:[],target:null};
+const CALC={open:false,ex:'',ans:null,hist:[],target:null};
 const CALC_KEYS=[['C','c fn'],['⌫','c fn'],['(','c'],[')','c'],['÷','c op'],
  ['7','c n'],['8','c n'],['9','c n'],['x²','c fn'],['×','c op'],
  ['4','c n'],['5','c n'],['6','c n'],['√','c fn'],['−','c op'],
@@ -498,8 +493,8 @@ function calcDraw(){
  const r=$('#calc-root'); document.body.classList.toggle('calc-open',CALC.open); const fab=$('#calc-fab'); if(fab) fab.classList.toggle('hide',CALC.open);
  if(!CALC.open){ r.innerHTML=''; return; }
  let prev=''; try{ if(CALC.ex&&/[0-9)]$|²$|%$|Ans$/.test(CALC.ex)) prev='= '+fmtN(calcEval(CALC.ex)); }catch(e){}
- r.innerHTML=`<aside class="calc${CALC.mini?' mini':''}" role="dialog" aria-label="เครื่องคิดเลข">
-  <div class="calc-hd"><b>เครื่องคิดเลข</b><span class="calc-btns">${innerWidth<=700?`<button type="button" class="calc-x" id="c-mini">${CALC.mini?'ขยาย ▲':'ย่อ ▼'}</button>`:''}<button type="button" class="calc-x" id="c-x" aria-label="ปิดเครื่องคิดเลข">ซ่อน</button></span></div>
+ r.innerHTML=`<aside class="calc" role="dialog" aria-label="เครื่องคิดเลข">
+  <div class="calc-hd"><b>เครื่องคิดเลข</b><button type="button" class="calc-x" id="c-x" aria-label="ปิดเครื่องคิดเลข">ซ่อน</button></div>
   <div class="disp"><div class="ex" id="c-ex">${esc(CALC.ex)||'<span style="opacity:.45">พิมพ์ตัวเลข...</span>'}</div><div class="pv">${prev}</div></div>
   <div class="keys">${CALC_KEYS.map(([k,c])=>`<button type="button" class="${c}${k==='='?' wide':''}" data-k="${k}">${k}</button>`).join('')}</div>
   <button type="button" class="btn sm calc-put" id="c-put" ${CALC.ans===null?'disabled':''}>ใส่ผลลัพธ์ในช่องคำตอบ${CALC.ans!==null?` (${fmtN(CALC.ans)})`:''}</button>
@@ -509,8 +504,6 @@ function calcDraw(){
  r.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>calcKey(b.dataset.k)));
  r.querySelectorAll('.tp').forEach(b=>b.addEventListener('click',()=>{ CALC.ex+=b.dataset.v; calcDraw(); }));
  $('#c-x').addEventListener('click',()=>calcToggle(false));
- const cm=$('#c-mini'); if(cm) cm.addEventListener('click',()=>{ CALC.mini=!CALC.mini; calcDraw(); });
- calcFit();
  $('#c-put').addEventListener('click',calcPut);
 }
 function calcKey(k){
@@ -524,9 +517,6 @@ function calcKey(k){
  CALC.justEq=(k==='=');
  calcDraw();
 }
-// เว้นที่ด้านล่างหน้าให้เท่าความสูงเครื่องคิดเลขจริง เพื่อเลื่อนตาราง/ช่องคำตอบขึ้นมาเหนือแผงได้เสมอ
-function calcFit(){ const el=document.querySelector('.calc'); if(!el) return; document.body.style.setProperty('--calc-h',(el.offsetHeight+24)+'px'); }
-let calcW=innerWidth; addEventListener('resize',()=>{ if(!CALC.open) return; if(innerWidth!==calcW){ calcW=innerWidth; calcDraw(); } else calcFit(); });
 function calcPut(){
  const v=CALC.ans; if(v===null) return; const t=CALC.target;
  if(!t||!document.body.contains(t)){ toast('แตะช่องคำตอบที่จะใส่ก่อน แล้วกดปุ่มนี้อีกครั้ง'); return; }
@@ -1055,6 +1045,154 @@ const L1_LESSON=(()=>{
  ];
 })();
 LEVELS[0].lesson=L1_LESSON; LEVELS[0].lessonMin=5;
+// ================= LEVEL 2 story lesson: Atterberg limits =================
+const L2_LESSON=(()=>{
+ // ---------- drawing helpers ----------
+ const drops=(x,y,n,s)=>`<g class="st" data-s="${s}">${[0,1,2,3].map(i=>`<path d="M${x+i*20} ${y} q-7 10 0 14 q7 -4 0 -14z" fill="${i<n?'#4FA3D9':'#E3E8EC'}" stroke="${i<n?'#1F6FA8':'#C5CCD2'}" stroke-width="1.2"/>`).join('')}</g>`;
+ const card=(x,y,w,h,s,inner,title,sub,col='#fff')=>`<g class="st" data-s="${s}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col}" stroke="#DDD8CC" stroke-width="2"/>${inner}${TT(x+w/2,y+h-36,title,'tk')}${TT(x+w/2,y+h-14,sub,'lg')}</g>`;
+ // Casagrande device, side view. lift>0 draws the cup raised (px)
+ const casa=(x,y,{lift=0,cls='',s,anim=false}={})=>{ const L=lift;
+  return `<g ${s!==undefined?`class="st ${cls}" data-s="${s}"`:`class="${cls}"`}>
+   <rect x="${x}" y="${y+150}" width="300" height="56" rx="6" fill="#33393E"/><rect x="${x}" y="${y+150}" width="300" height="10" rx="4" fill="#4A5157"/>
+   <rect x="${x+250}" y="${y+70}" width="34" height="82" rx="4" fill="#8C979F" stroke="#5E676E"/>
+   <circle cx="${x+267}" cy="${y+95}" r="7" fill="#5E676E"/>
+   <g transform="translate(0 ${-L})"${anim?' class="cupb"':''}><path d="M${x+60} ${y+108} Q${x+66} ${y+150} ${x+140} ${y+150} Q${x+214} ${y+150} ${x+222} ${y+108} Z" fill="#D4A72C" stroke="#8A6D12" stroke-width="2"/>
+   <path d="M${x+66} ${y+108} Q${x+140} ${y+96} ${x+216} ${y+108} Q${x+140} ${y+118} ${x+66} ${y+108}Z" fill="#8B6A45"/>
+   <path d="M${x+218} ${y+112} L${x+262} ${y+98}" stroke="#8A6D12" stroke-width="7" stroke-linecap="round"/></g>
+   <circle cx="${x+310}" cy="${y+130}" r="20" fill="#B9C1C7" stroke="#5E676E" stroke-width="2"/><path d="M${x+310} ${y+130} L${x+340} ${y+100}" stroke="#5E676E" stroke-width="6" stroke-linecap="round"/><circle cx="${x+342}" cy="${y+98}" r="8" fill="#C0392B"/>
+  </g>`; };
+ // cup top view with groove; close 0..1 = fraction of groove closed (centre segment)
+ const cupTop=(cx,cy,sc,close,s,ex='')=>{ const rx=95*sc, ry=62*sc, gw=9*sc, cl=close*ry*0.9;
+  return `<g class="st" data-s="${s}" ${ex}><ellipse cx="${cx}" cy="${cy}" rx="${rx+12*sc}" ry="${ry+10*sc}" fill="#D4A72C" stroke="#8A6D12" stroke-width="2"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#8B6A45"/>
+   <rect x="${cx-gw/2}" y="${cy-ry}" width="${gw}" height="${ry*2}" fill="#D4A72C"/>${close>0?`<rect x="${cx-gw/2-1}" y="${cy-cl/2}" width="${gw+2}" height="${cl}" fill="#8B6A45"/>`:''}</g>`; };
+ // hand (simple mitten) pointing down-left
+ const hand=(x,y,s)=>`<g class="st" data-s="${s}"><path d="M${x} ${y} q-6 -34 20 -40 l70 -6 q16 0 16 14 q0 12 -16 13 l-40 3 q30 6 28 20 q-2 12 -30 10 l-36 -2 q-14 0 -12 -12z" fill="#F2C9A0" stroke="#B9875A" stroke-width="2"/></g>`;
+ // ---------- data for the flow curve ----------
+ const T=[[34,48.0],[27,50.6],[20,53.4],[15,56.0]];
+ const lx=T.map(([N])=>Math.log10(N)), ly=T.map(t=>t[1]); const mx=lx.reduce((a,b)=>a+b)/4, my=ly.reduce((a,b)=>a+b)/4;
+ const b=lx.reduce((a,v,i)=>a+(v-mx)*(ly[i]-my),0)/lx.reduce((a,v)=>a+(v-mx)**2,0), a0=my-b*mx; const wAt=N=>a0+b*Math.log10(N); const LL=Math.round(wAt(25));
+ const GX=N=>90+(Math.log10(N)-1)/(Math.log10(50)-1)*480, GY=w=>300-(w-44)*17;
+ // plasticity chart
+ const PX=v=>80+v/100*500, PY=v=>310-v/60*270;
+ const ALINE=v=>0.73*(v-20);
+ return [
+ {title:'ดินเหนียวจากบ่อยืม', svg:
+   IM('site_bg',0,0,640,360,0)+IM('soilpile',380,232,160,96,0)+IM('mentor_idle',508,200,128,128,0)+
+   `<g class="st" data-s="0"><ellipse cx="500" cy="70" rx="128" ry="42" class="think"/><circle cx="560" cy="128" r="9" class="think"/><circle cx="574" cy="150" r="5" class="think"/>`+TT(500,66,'ดินนี้เหนียวหนึบ','tk')+TT(500,90,'ปั้นได้ด้วย!','tk')+`</g>`+
+   `<g class="st" data-s="1"><rect x="16" y="16" width="250" height="150" rx="12" fill="#fff" stroke="#1F6FA8" stroke-width="3"/><path d="M60 120 q-10 -40 30 -46 q40 -8 60 14 q24 -18 50 4 q20 22 -8 40 q-40 22 -132 -12z" fill="#8B6A45" stroke="#5E3F22" stroke-width="2"/>`+drops(90,40,3)+TT(141,154,'โดนน้ำนิดเดียว นิสัยเปลี่ยน','tk')+`</g>`+
+   `<g class="st" data-s="2"><rect x="16" y="180" width="250" height="140" rx="12" fill="#fff" stroke="#C0392B" stroke-width="3"/><path d="M30 262 H252 V300 H30Z" fill="#3B4045"/><path d="M90 270 l10 12 l-8 6 l12 8 M170 268 l6 14 l-6 8" stroke="#fff" stroke-width="2" fill="none"/>`+TT(141,218,'ฝนมา บวม · แล้ง หดแตก','tkr')+TT(141,242,'ถนนพัง!','warnbig')+`</g>`+
+   `<g class="st" data-s="3"><rect x="160" y="300" width="460" height="46" rx="12" fill="#FFF3C4" stroke="#C99700" stroke-width="2"/>`+TT(390,330,'วัดนิสัยดินเหนียว = ขีดจำกัดอัตเตอร์เบิร์ก','tk')+`</g>`,
+  steps:[{cap:'ดินที่ขุดจากบ่อยืมวันนี้ เป็นดินเม็ดละเอียด เหนียวมือ ปั้นเป็นก้อนได้'},{cap:'ดินแบบนี้ไวต่อน้ำมาก โดนน้ำนิดเดียว นิสัยก็เปลี่ยนไปเลย'},{cap:'ถ้าเอาไปทำคันทางโดยไม่รู้นิสัยของมัน หน้าฝนดินจะบวม หน้าแล้งจะหดตัวแตก ถนนก็พัง'},{cap:'บทนี้เราจะวัดนิสัยของดินเหนียว ด้วยค่าที่เรียกว่า ขีดจำกัดอัตเตอร์เบิร์ก',say:'บทนี้เราจะวัดนิสัยของดินเหนียว ด้วยค่าที่เรียกว่า ขีดจำกัด อัตเตอร์เบิร์ก'}]},
+
+ {title:'ดินตัวเดิม เปลี่ยนร่างตามน้ำ', svg:
+   `<g class="st" data-s="0"><path d="M30 335 H600" class="arr2"/><path d="M600 335 l-12 -7 M600 335 l-12 7" class="arr2"/>`+TT(315,326,'เติมน้ำเรื่อยๆ →','lg')+`</g>`+
+   card(14,40,146,260,0,drops(42,58,0)+`<path d="M40 150 h96 v70 h-96z" fill="#B89B74" stroke="#6E4B2A" stroke-width="2"/><path d="M62 150 l8 26 l-10 18 M104 152 l-6 30 l12 20 M40 186 l22 4" stroke="#5E3F22" stroke-width="2" fill="none"/>`,'ของแข็ง','แข็ง ทุบแล้วแตก','#F7F2EA')+
+   card(170,40,146,260,1,drops(198,58,1)+`<g fill="#A3825A" stroke="#6E4B2A" stroke-width="2"><path d="M200 200 q4 -24 28 -20 q10 -16 26 -4 q16 4 10 24z"/><circle cx="214" cy="218" r="10"/><circle cx="262" cy="214" r="12"/><circle cx="240" cy="226" r="7"/><circle cx="288" cy="222" r="6"/></g>`,'กึ่งแข็ง','ร่วน บีบแล้วแตก','#F7F2EA')+
+   card(326,40,146,260,2,drops(354,58,2)+`<path d="M356 214 q0 -40 34 -40 q34 0 34 40 q0 16 -34 16 q-34 0 -34 -16z" fill="#8B6A45" stroke="#5E3F22" stroke-width="2"/><path d="M372 180 q18 -22 36 0" fill="none" stroke="#5E3F22" stroke-width="3"/><ellipse cx="390" cy="176" rx="20" ry="5" fill="#6E4B2A"/>`,'พลาสติก','ปั้นได้ ไม่แตก ไม่ไหล','#EEF6E7')+
+   card(482,40,146,260,3,drops(510,58,4)+`<path d="M500 160 q20 -6 40 4 q26 10 50 0 l6 26 q-30 30 -36 50 q-4 -14 -14 -10 q-24 14 -40 -4 q-14 -18 -6 -66z" fill="#7B5B3A" opacity=".92"/><ellipse cx="545" cy="238" rx="54" ry="10" fill="#7B5B3A" opacity=".6"/><path d="M574 200 q4 14 0 22" stroke="#7B5B3A" stroke-width="5" stroke-linecap="round"/>`,'ของเหลว','ไหลเหมือนโคลน','#E8F2F9')+
+   `<g class="st" data-s="4"><rect x="150" y="2" width="340" height="32" rx="9" fill="#FFF3C4" stroke="#C99700"/>`+TT(320,24,'ดินตัวเดิม ต่างกันแค่ปริมาณน้ำ','tk')+`</g>`,
+  steps:[{cap:'ลองเอาดินเหนียวก้อนเดียวกัน มาเติมน้ำทีละน้อย ตอนแห้งสนิท ดินจะแข็งเหมือนก้อนอิฐ ทุบแล้วแตก'},{cap:'เติมน้ำอีกนิด ดินจะร่วน บีบแล้วแตกเป็นก้อนเล็กๆ เรียกว่า กึ่งแข็ง'},{cap:'เติมน้ำอีก ดินจะนิ่ม ปั้นเป็นรูปอะไรก็ได้โดยไม่แตก เรียกว่า สภาพพลาสติก'},{cap:'ถ้าเติมน้ำมากไปอีก ดินจะไหลเยิ้มเหมือนโคลน เรียกว่า สภาพของเหลว'},{cap:'จำไว้ว่า ดินเป็นตัวเดิม ต่างกันแค่ปริมาณน้ำเท่านั้น'}]},
+
+ {title:'3 จุดเปลี่ยนบนเส้นความชื้น', svg:(()=>{ const X=v=>40+v/80*560; let s='';
+   [[0,14,'ของแข็ง','#C9B79A'],[14,24,'กึ่งแข็ง','#D9CBA9'],[24,52,'พลาสติก (ปั้นได้)','#B9CFA3'],[52,80,'ของเหลว','#9FC4DC']].forEach(([a,b,t,c])=>s+=`<rect x="${X(a)}" y="190" width="${X(b)-X(a)}" height="56" fill="${c}" class="st" data-s="0"/>`+TT((X(a)+X(b))/2,224,t,'vt2',0));
+   s+=TT(320,282,'ความชื้น w (%) →','lg',0)+[0,20,40,60,80].map(v=>TT(X(v),300,v,'ax',0)).join('');
+   [[14,'SL','ขีดจำกัดการหดตัว',1,130,110],[24,'PL','ขีดจำกัดพลาสติก',2,60,250],[52,'LL','ขีดจำกัดเหลว',3,120,450]].forEach(([v,t,n,k,ly,lx])=>s+=`<g class="st" data-s="${k}"><line x1="${X(v)}" y1="176" x2="${X(v)}" y2="258" stroke="#C99700" stroke-width="4"/></g>`+CO(k,X(v),180,lx,ly,t+' '+n));
+   s+=`<g class="st" data-s="4"><rect x="140" y="312" width="360" height="40" rx="10" fill="#FFF3C4" stroke="#C99700" stroke-width="2"/>`+TT(320,339,'จำง่ายๆ: หด → ปั้น → ไหล','tk')+`</g>`; return s; })(),
+  steps:[{cap:'ถ้าวาดสภาพของดินเรียงบนเส้นความชื้น จะได้ 4 ช่วง จากแห้งทางซ้ายไปเปียกทางขวา'},{cap:'จุดแรก เมื่อดินแห้งจนเลิกหดตัวแล้ว เรียกว่า ขีดจำกัดการหดตัว SL',say:'จุดแรก เมื่อดินแห้งจนเลิกหดตัวแล้ว เรียกว่า ขีดจำกัดการหดตัว เอสแอล'},{cap:'จุดที่สอง ความชื้นที่ดินเริ่มปั้นได้ เรียกว่า ขีดจำกัดพลาสติก PL',say:'จุดที่สอง ความชื้นที่ดินเริ่มปั้นได้ เรียกว่า ขีดจำกัดพลาสติก พีแอล'},{cap:'จุดที่สาม ความชื้นที่ดินเริ่มไหลเหมือนของเหลว เรียกว่า ขีดจำกัดเหลว LL',say:'จุดที่สาม ความชื้นที่ดินเริ่มไหลเหมือนของเหลว เรียกว่า ขีดจำกัดเหลว แอลแอล'},{cap:'จำง่ายๆ เรียงจากแห้งไปเปียก หด ปั้น ไหล ทุกค่าเป็นความชื้น หน่วยเป็นเปอร์เซ็นต์'}]},
+
+ {title:'เช็กความเข้าใจ', check:{stem:'ดินที่มีความชื้นอยู่ระหว่าง PL กับ LL จะอยู่ในสภาพใด',opts:{'ก':'ของแข็ง','ข':'กึ่งแข็ง','ค':'พลาสติก ปั้นได้','ง':'ของเหลว'},ans:'ค',why:{'ก':'ของแข็งอยู่ต่ำกว่า SL','ข':'กึ่งแข็งอยู่ระหว่าง SL กับ PL','ง':'ของเหลวคือความชื้นที่สูงกว่า LL'},expl:'ระหว่าง PL ถึง LL ดินปั้นได้ คือช่วงพลาสติก'},
+  steps:[{cap:'ลองตอบคำถามนี้ก่อนไปต่อนะครับ'}]},
+
+ {title:'รู้จักถ้วย Casagrande', svg:
+   casa(40,60,{s:0})+
+   CO(1,190,166,150,40,'ถ้วยทองเหลือง')+CO(2,120,240,120,320,'ฐานยางแข็ง')+CO(3,382,158,470,70,'มือหมุน + ลูกเบี้ยว')+
+   `<g class="st" data-s="4"><path d="M470 250 L600 220 L606 232 L478 266 Z" fill="#9AA4AB" stroke="#5E676E" stroke-width="2"/><path d="M590 222 l16 -6 l4 14 l-14 4z" fill="#5E676E"/></g>`+CO(4,540,236,540,300,'มีดปาดร่อง'),
+  steps:[{cap:'นี่คือเครื่องมือหาขีดจำกัดเหลว เรียกว่า ถ้วยคาซากรานเด',say:'นี่คือเครื่องมือหาขีดจำกัดเหลว เรียกว่า ถ้วย คาซากรานเด'},{cap:'ส่วนบนคือถ้วยทองเหลือง ใช้ใส่ดินเปียก'},{cap:'ด้านล่างคือฐานยางแข็ง ถ้วยจะตกกระแทกลงบนฐานนี้'},{cap:'ด้านข้างมีมือหมุน ต่อกับลูกเบี้ยว หมุนแล้วถ้วยจะถูกยกขึ้นและปล่อยลง'},{cap:'และมีดปาดร่อง ใช้ลากผ่ากลางดินในถ้วย'}]},
+
+ {title:'ใส่ดินและปาดร่อง', svg:
+   cupTop(180,170,1.25,0,0)+CO(0,150,140,90,40,'ดินหนาราว 1 ซม.',{w:150})+
+   `<g class="st" data-s="1"><path d="M180 70 L180 270" stroke="#3B4045" stroke-width="3" stroke-dasharray="6 5"/><path d="M168 84 L192 84 L186 58 L174 58Z" fill="#9AA4AB" stroke="#5E676E"/></g>`+CO(1,186,250,300,320,'ลากผ่ากลาง แบ่ง 2 ซีก',{w:200})+
+   `<g class="st" data-s="2"><rect x="380" y="90" width="230" height="170" rx="12" fill="#fff" stroke="#DDD8CC" stroke-width="2"/>`+TT(495,116,'ภาพตัดขวางร่อง','tk')+`<path d="M400 160 H474 L489 230 H501 L516 160 H590 V244 H400Z" fill="#8B6A45" stroke="#5E3F22" stroke-width="2"/><path d="M489 252 H501" stroke="#C0392B" stroke-width="3"/><path d="M489 246 v12 M501 246 v12" stroke="#C0392B" stroke-width="2"/>`+TT(495,278,'ก้นร่องกว้าง 2 มม.','tkr')+`</g>`+LINK(2,'M186 200 C 260 230, 330 220, 400 200'),
+  steps:[{cap:'ผสมดินที่ร่อนผ่านตะแกรงเบอร์ 40 กับน้ำให้เข้ากัน แล้วใส่ลงในถ้วย ปาดผิวให้เรียบ ตรงกลางหนาประมาณ 1 เซนติเมตร',say:'ผสมดินที่ร่อนผ่านตะแกรงเบอร์สี่สิบ กับน้ำให้เข้ากัน แล้วใส่ลงในถ้วย ปาดผิวให้เรียบ ตรงกลางหนาประมาณ หนึ่งเซนติเมตร'},{cap:'ใช้มีดปาดร่อง ลากผ่ากลางดิน แบ่งดินออกเป็นสองซีก'},{cap:'ถ้าตัดขวางดูจะเห็นร่องเป็นรูปตัววี ก้นร่องกว้าง 2 มิลลิเมตร',say:'ถ้าตัดขวางดู จะเห็นร่องเป็นรูปตัววี ก้นร่องกว้าง สองมิลลิเมตร'}]},
+
+ {title:'หมุน เคาะ นับ', svg:
+   casa(40,60,{s:0,anim:true})+`<g class="st" data-s="0"><path d="M372 130 m-34 0 a34 34 0 1 1 34 34" fill="none" stroke="#1F6FA8" stroke-width="3"/><path d="M372 164 l-12 -6 l2 12z" fill="#1F6FA8"/></g>`+
+   `<g class="st" data-s="1"><path d="M30 168 v-12 M30 156 l-6 8 M30 156 l6 8 M30 210 v-12" stroke="#C0392B" stroke-width="3" fill="none"/><path d="M22 168 H38 M22 210 H38" stroke="#C0392B" stroke-width="2"/></g>`+CO(1,30,186,110,30,'ยกสูง 1 ซม. แล้วปล่อยตก',{w:220})+
+   `<g class="st" data-s="2"><rect x="450" y="210" width="170" height="90" rx="12" fill="#2E3338"/>`+TT(535,236,'นับครั้งที่ตก','lg',undefined,'middle','style="fill:#cfe3ff"')+`<rect x="470" y="246" width="130" height="40" rx="6" fill="#B8E986"/><text x="590" y="276" text-anchor="end" class="lcd" style="font-size:26px">12</text></g>`+CO(2,450,255,520,150,'2 ครั้ง / วินาที',{w:150})+
+   `<g class="st" data-s="3"><rect x="40" y="300" width="400" height="44" rx="10" fill="#FFF3C4" stroke="#C99700" stroke-width="2"/>`+TT(240,328,'แรงกระแทก → ดิน 2 ซีกไหลเข้าหากัน','tk')+`</g>`,
+  steps:[{cap:'ทีนี้หมุนมือหมุน ลูกเบี้ยวจะยกถ้วยขึ้น แล้วปล่อยให้ตกกระแทกฐาน'},{cap:'ถ้วยถูกยกสูง 1 เซนติเมตรทุกครั้ง ต้องตั้งความสูงนี้ให้ถูกก่อนทดสอบ',say:'ถ้วยถูกยกสูง หนึ่งเซนติเมตร ทุกครั้ง ต้องตั้งความสูงนี้ให้ถูกก่อนทดสอบ'},{cap:'หมุนสม่ำเสมอ ประมาณ 2 ครั้งต่อวินาที และนับทุกครั้งที่ถ้วยตก',say:'หมุนสม่ำเสมอ ประมาณ สองครั้งต่อวินาที และนับทุกครั้งที่ถ้วยตก'},{cap:'แรงกระแทกแต่ละครั้ง ทำให้ดินสองซีกค่อยๆ ไหลเข้าหากัน'}]},
+
+ {title:'ร่องปิดยาว 13 มม. แล้วหยุด', svg:
+   cupTop(100,130,.8,0,0)+LCD(66,196,68,'0 ครั้ง',0)+
+   cupTop(320,130,.8,.35,1)+LCD(286,196,68,'14 ครั้ง',1)+ARW(0,180,130,230,130)+ARW(1,400,130,450,130)+
+   cupTop(540,130,.8,.62,2)+LCD(506,196,68,'27 ครั้ง',2)+
+   `<g class="st" data-s="2"><path d="M566 115 v31 M560 115 h12 M560 146 h12" stroke="#C0392B" stroke-width="3"/></g>`+CO(2,568,130,500,30,'ปิดยาว 13 มม. → หยุด!',{w:200})+
+   `<g class="st" data-s="3"><rect x="30" y="240" width="580" height="100" rx="12" fill="#fff" stroke="#DDD8CC" stroke-width="2"/>${IM('can',44,250,80,80)}${IM('oven',130,250,80,80)}`+TT(230,282,'จด N = 27 ครั้ง','eqb',undefined,'start')+TT(230,318,'ตักดินตรงร่องที่ปิด ไปหาความชื้น w แบบด่าน 1','tk',undefined,'start')+`</g>`,
+  steps:[{cap:'ตอนเริ่ม ร่องยังเปิดอยู่ ดินสองซีกแยกกัน'},{cap:'เคาะไปเรื่อยๆ ดินที่ก้นร่องจะค่อยๆ ไหลมาชนกัน'},{cap:'เมื่อร่องปิดเข้าหากันยาว 13 มิลลิเมตร หรือครึ่งนิ้ว ให้หยุด แล้วจดจำนวนครั้งไว้ เช่น 27 ครั้ง',say:'เมื่อร่องปิดเข้าหากันยาว สิบสามมิลลิเมตร หรือครึ่งนิ้ว ให้หยุด แล้วจดจำนวนครั้งไว้ เช่น ยี่สิบเจ็ดครั้ง'},{cap:'จากนั้นตักดินตรงร่องที่ปิด ใส่กระป๋องไปอบ หาความชื้นแบบที่เรียนในด่าน 1',say:'จากนั้นตักดินตรงร่องที่ปิด ใส่กระป๋องไปอบ หาความชื้น แบบที่เรียนในด่านหนึ่ง'}]},
+
+ {title:'น้ำมาก ร่องปิดเร็ว', svg:
+   `<g class="st" data-s="0"><rect x="20" y="30" width="290" height="230" rx="14" fill="#E8F2F9" stroke="#9FC4DC" stroke-width="2"/></g>`+drops(120,46,4,0)+cupTop(165,140,.75,.6,0)+TT(165,222,'ดินเปียกมาก','tk',0)+TT(165,248,'ปิดที่ 15 ครั้ง','eqb hl',0)+
+   `<g class="st" data-s="1"><rect x="330" y="30" width="290" height="230" rx="14" fill="#F7F2EA" stroke="#D9CBA9" stroke-width="2"/></g>`+drops(440,46,1,1)+cupTop(475,140,.75,.6,1)+TT(475,222,'ดินแห้งกว่า','tk',1)+TT(475,248,'ปิดที่ 35 ครั้ง','eqb',1)+
+   `<g class="st" data-s="2"><rect x="70" y="276" width="500" height="64" rx="12" fill="#FFF3C4" stroke="#C99700" stroke-width="2"/>`+TT(320,302,'LL = ความชื้นที่ร่องปิดพอดี 25 ครั้ง','tk')+TT(320,328,'มาตรฐานกำหนดไว้ เพื่อให้ทุกแล็บเทียบกันได้','lg')+`</g>`,
+  steps:[{cap:'ดินที่เปียกมาก นิ่มและไหลง่าย เคาะแค่ 15 ครั้งร่องก็ปิดแล้ว',say:'ดินที่เปียกมาก นิ่มและไหลง่าย เคาะแค่ สิบห้าครั้ง ร่องก็ปิดแล้ว'},{cap:'ส่วนดินที่แห้งกว่า แข็งกว่า ต้องเคาะถึง 35 ครั้งร่องถึงจะปิด',say:'ส่วนดินที่แห้งกว่า แข็งกว่า ต้องเคาะถึง สามสิบห้าครั้ง ร่องถึงจะปิด'},{cap:'มาตรฐานจึงกำหนดว่า ขีดจำกัดเหลว LL คือความชื้นที่ทำให้ร่องปิดพอดี 25 ครั้ง',say:'มาตรฐานจึงกำหนดว่า ขีดจำกัดเหลว คือความชื้นที่ทำให้ร่องปิดพอดี ยี่สิบห้าครั้ง'}]},
+
+ {title:'เช็กความเข้าใจ', check:{stem:'ถ้าเติมน้ำลงในดินเพิ่ม แล้วทดสอบด้วยถ้วย Casagrande ใหม่ จำนวนครั้งที่ร่องปิดจะเป็นอย่างไร',opts:{'ก':'น้อยลง','ข':'มากขึ้น','ค':'เท่าเดิม','ง':'ร่องจะไม่ปิดเลย'},ans:'ก',why:{'ข':'ดินเปียกขึ้นจะนิ่มลง ไหลง่ายขึ้น จึงใช้แรงเคาะน้อยลง','ค':'ความชื้นเปลี่ยน จำนวนครั้งก็เปลี่ยน','ง':'ดินยิ่งเปียกยิ่งไหลง่าย ร่องจะปิดเร็วขึ้น'},expl:'น้ำมาก → ดินนิ่ม → ร่องปิดเร็ว → จำนวนครั้งน้อยลง'},
+  steps:[{cap:'ข้อนี้ลองนึกภาพตามดูครับ'}]},
+
+ {title:'กราฟการไหล หา LL', svg:(()=>{ let s=`<g class="st" data-s="0"><line x1="90" y1="300" x2="570" y2="300" stroke="#2E3338" stroke-width="2"/><line x1="90" y1="40" x2="90" y2="300" stroke="#2E3338" stroke-width="2"/>`;
+   [10,15,20,25,30,40,50].forEach(N=>s+=`<line x1="${GX(N)}" y1="40" x2="${GX(N)}" y2="300" class="grid"/><text x="${GX(N)}" y="318" class="ax" text-anchor="middle">${N}</text>`);
+   [46,48,50,52,54,56,58].forEach(w=>s+=`<line x1="90" y1="${GY(w)}" x2="570" y2="${GY(w)}" class="grid"/><text x="82" y="${GY(w)+4}" class="ax" text-anchor="end">${w}</text>`);
+   s+=`<text x="330" y="346" class="lg" text-anchor="middle">จำนวนครั้งที่เคาะ N (สเกล log)</text><text x="30" y="170" class="lg" text-anchor="middle" transform="rotate(-90 30 170)">ความชื้น w (%)</text></g>`;
+   T.forEach(([N,w],i)=>s+=`<g class="st pop" data-s="1"><circle cx="${GX(N)}" cy="${GY(w)}" r="8" fill="#C0392B" stroke="#fff" stroke-width="2"/></g>`);
+   s+=CO(1,GX(34),GY(48),470,70,'ทดสอบ 4 ครั้ง ที่น้ำต่างกัน',{w:250});
+   s+=`<g class="st" data-s="2"><line x1="${GX(12)}" y1="${GY(wAt(12))}" x2="${GX(48)}" y2="${GY(wAt(48))}" stroke="#1F6FA8" stroke-width="3.5"/></g>`;
+   s+=`<g class="st" data-s="3"><line x1="${GX(25)}" y1="300" x2="${GX(25)}" y2="${GY(wAt(25))}" stroke="#C99700" stroke-width="3" stroke-dasharray="7 5"/><line x1="90" y1="${GY(wAt(25))}" x2="${GX(25)}" y2="${GY(wAt(25))}" stroke="#C99700" stroke-width="3" stroke-dasharray="7 5"/><circle cx="${GX(25)}" cy="${GY(wAt(25))}" r="7" fill="#C99700"/></g>`+CO(3,96,GY(wAt(25)),200,70,`LL ≈ ${LL}%`,{w:120});
+   return s; })(),
+  steps:[{cap:'ในการทดสอบจริง ไม่มีใครเติมน้ำให้ปิดที่ 25 ครั้งพอดีได้ เราจึงทำหลายครั้ง แล้วใช้กราฟช่วย แกนนอนคือจำนวนครั้ง แกนตั้งคือความชื้น',say:'ในการทดสอบจริง ไม่มีใครเติมน้ำให้ปิดที่ยี่สิบห้าครั้งพอดีได้ เราจึงทำหลายครั้ง แล้วใช้กราฟช่วย แกนนอนคือจำนวนครั้ง แกนตั้งคือความชื้น'},{cap:'ทดสอบ 3 ถึง 4 ครั้ง ที่ความชื้นต่างกัน ให้มีทั้งต่ำกว่าและสูงกว่า 25 ครั้ง แล้วจุดลงกราฟ',say:'ทดสอบ สามถึงสี่ครั้ง ที่ความชื้นต่างกัน ให้มีทั้งต่ำกว่าและสูงกว่า ยี่สิบห้าครั้ง แล้วจุดลงกราฟ'},{cap:'เมื่อแกนนอนเป็นสเกลล็อก จุดจะเรียงเกือบเป็นเส้นตรง ลากเส้นตรงผ่านจุดเหล่านี้ เรียกว่า กราฟการไหล'},{cap:`ลากเส้นขึ้นจาก 25 ครั้ง ไปชนกราฟ แล้วอ่านค่าทางซ้าย ได้ความชื้นประมาณ ${LL} เปอร์เซ็นต์ นี่คือค่า LL`,say:`ลากเส้นขึ้นจาก ยี่สิบห้าครั้ง ไปชนกราฟ แล้วอ่านค่าทางซ้าย ได้ความชื้นประมาณ ${LL} เปอร์เซ็นต์ นี่คือค่า แอลแอล`}]},
+
+ {title:'คลึงเส้นหา PL', svg:
+   `<g class="st" data-s="0"><rect x="40" y="150" width="560" height="120" rx="10" fill="#DDEFF7" stroke="#8FB8CC" stroke-width="2" opacity=".9"/><path d="M60 160 l60 100 M140 160 l60 100" stroke="#fff" stroke-width="6" opacity=".6"/></g>`+CO(0,560,250,560,320,'แผ่นกระจก',{w:110})+
+   `<g class="st" data-s="1"><rect x="120" y="196" width="240" height="22" rx="11" fill="#8B6A45" stroke="#5E3F22" stroke-width="2"/></g>`+hand(250,196,1)+CO(1,170,207,140,80,'คลึงไปมาบนกระจก',{w:170})+
+   `<g class="st" data-s="2"><rect x="380" y="205" width="200" height="8" rx="4" fill="#8B6A45" stroke="#5E3F22"/><path d="M378 186 v44 M384 186 v44" stroke="#C0392B" stroke-width="2"/></g>`+CO(2,480,209,470,80,'เล็กลงจนเหลือ 3 มม.',{w:180})+
+   `<g class="st" data-s="3"><path d="M440 200 l4 18 M480 200 l-3 18 M520 200 l5 18 M556 200 l-4 18" stroke="#fff" stroke-width="3"/></g>`+CO(3,520,209,560,40,'เริ่มแตก = PL',{w:130}),
+  steps:[{cap:'ต่อไปหาขีดจำกัดพลาสติก PL ใช้แค่แผ่นกระจกกับมือของเรา',say:'ต่อไปหาขีดจำกัดพลาสติก พีแอล ใช้แค่แผ่นกระจกกับมือของเรา'},{cap:'ปั้นดินเป็นก้อนเล็ก แล้วใช้ฝ่ามือคลึงไปมาบนกระจก ให้เป็นเส้นยาวๆ'},{cap:'คลึงจนเส้นเล็กลงเหลือ 3 มิลลิเมตร ระหว่างนั้นดินจะค่อยๆ แห้งลงเรื่อยๆ',say:'คลึงจนเส้นเล็กลงเหลือ สามมิลลิเมตร ระหว่างนั้นดินจะค่อยๆ แห้งลงเรื่อยๆ'},{cap:'เมื่อเส้นขนาด 3 มิลลิเมตรเริ่มแตกเป็นท่อนๆ ให้เก็บดินไปหาความชื้น ค่าที่ได้คือ PL',say:'เมื่อเส้นขนาด สามมิลลิเมตร เริ่มแตกเป็นท่อนๆ ให้เก็บดินไปหาความชื้น ค่าที่ได้คือ พีแอล'}]},
+
+ {title:'PI ช่วงที่ดินปั้นได้', svg:(()=>{ const X=v=>60+v/80*520; const PL=24; let s='';
+   s+=`<g class="st" data-s="0"><rect x="${X(0)}" y="150" width="${X(80)-X(0)}" height="50" fill="#EFEAE0"/><rect x="${X(PL)}" y="150" width="${X(LL)-X(PL)}" height="50" fill="#B9CFA3"/>`+TT((X(PL)+X(LL))/2,182,'ปั้นได้','vt2')+[0,20,40,60,80].map(v=>TT(X(v),222,v,'ax')).join('')+TT(320,244,'ความชื้น w (%)','lg')+`</g>`;
+   s+=`<g class="st" data-s="0"><line x1="${X(PL)}" y1="130" x2="${X(PL)}" y2="210" stroke="#C99700" stroke-width="4"/><line x1="${X(LL)}" y1="130" x2="${X(LL)}" y2="210" stroke="#C99700" stroke-width="4"/>`+TT(X(PL),122,'PL '+PL,'sym2')+TT(X(LL),122,'LL '+LL,'sym2')+`</g>`;
+   s+=`<g class="st" data-s="1"><path d="M${X(PL)} 92 v-10 H${X(LL)} v10" class="brace" fill="none" stroke="#1E8A4C" stroke-width="3"/>`+TT((X(PL)+X(LL))/2,70,'PI = ช่วงนี้','tkg')+`</g>`;
+   s+=`<g class="st" data-s="2"><rect x="110" y="268" width="420" height="44" rx="10" fill="#E2F4E8" stroke="#1E8A4C" stroke-width="2"/>`+TT(320,298,`PI = LL − PL = ${LL} − ${PL} = ${LL-PL}%`,'eqb hl')+`</g>`;
+   s+=`<g class="st" data-s="3">`+TT(320,340,'PI มาก = ดินเหนียวจัด บวม-หดตัวมาก','tkr')+`</g>`; return s; })(),
+  steps:[{cap:'วางค่า PL กับ LL ลงบนเส้นความชื้น ช่วงตรงกลางคือช่วงที่ดินปั้นได้'},{cap:'ความกว้างของช่วงนี้ เรียกว่า ดัชนีพลาสติก PI',say:'ความกว้างของช่วงนี้ เรียกว่า ดัชนีพลาสติก พีไอ'},{cap:`คำนวณง่ายๆ PI เท่ากับ LL ลบ PL ในตัวอย่างนี้ได้ ${LL-24} เปอร์เซ็นต์`,say:`คำนวณง่ายๆ พีไอ เท่ากับ แอลแอล ลบ พีแอล ในตัวอย่างนี้ได้ ${LL-24} เปอร์เซ็นต์`},{cap:'ยิ่ง PI มาก ดินยิ่งเหนียวจัด ดูดน้ำแล้วบวมมาก แห้งแล้วหดมาก ซึ่งไม่ดีกับงานทาง',say:'ยิ่งพีไอมาก ดินยิ่งเหนียวจัด ดูดน้ำแล้วบวมมาก แห้งแล้วหดมาก ซึ่งไม่ดีกับงานทาง'}]},
+
+ {title:'เช็กความเข้าใจ', check:{stem:'ดินตัวอย่างมี LL = 45% และ PL = 20% ค่า PI เท่ากับเท่าไร',opts:{'ก':'25%','ข':'65%','ค':'2.25%','ง':'20%'},ans:'ก',why:{'ข':'PI ต้องลบ ไม่ใช่บวก','ค':'PI ไม่ได้มาจากการหาร','ง':'20% คือ PL ไม่ใช่ PI'},expl:'PI = LL − PL = 45 − 20 = 25%'},
+  steps:[{cap:'ลองคิดเลขข้อนี้ดูครับ'}]},
+
+ {title:'แผนภูมิความเป็นพลาสติก', svg:(()=>{ let s=`<g class="st" data-s="0"><line x1="80" y1="310" x2="580" y2="310" stroke="#2E3338" stroke-width="2"/><line x1="80" y1="40" x2="80" y2="310" stroke="#2E3338" stroke-width="2"/>`;
+   [0,20,40,60,80,100].forEach(v=>s+=`<text x="${PX(v)}" y="328" class="ax" text-anchor="middle">${v}</text>`); [0,20,40,60].forEach(v=>s+=`<text x="72" y="${PY(v)+4}" class="ax" text-anchor="end">${v}</text>`);
+   s+=`<text x="330" y="350" class="lg" text-anchor="middle">ขีดจำกัดเหลว LL (%)</text><text x="30" y="175" class="lg" text-anchor="middle" transform="rotate(-90 30 175)">ดัชนีพลาสติก PI (%)</text></g>`;
+   s+=`<g class="st" data-s="1"><line x1="${PX(20)}" y1="${PY(0)}" x2="${PX(100)}" y2="${PY(ALINE(100))}" stroke="#C0392B" stroke-width="3"/>`+TT(PX(92),PY(ALINE(92))+24,'เส้น A','tkr')+`</g>`;
+   s+=`<g class="st" data-s="1"><path d="M${PX(0)} ${PY(0)} L${PX(20)} ${PY(0)} L${PX(100)} ${PY(ALINE(100))} L${PX(100)} ${PY(60)} L${PX(0)} ${PY(60)} Z" fill="#C0392B" opacity=".10"/><path d="M${PX(20)} ${PY(0)} L${PX(100)} ${PY(0)} L${PX(100)} ${PY(ALINE(100))} Z" fill="#1F6FA8" opacity=".08"/></g>`+TT(PX(3),PY(47),'เหนือเส้น A = ดินเหนียว C','tk',1,'start');
+   s+=TT(PX(62),PY(6),'ใต้เส้น A = ดินตะกอนทราย M','tk',1,'start');
+   s+=`<g class="st" data-s="2"><line x1="${PX(50)}" y1="40" x2="${PX(50)}" y2="310" stroke="#1F6FA8" stroke-width="3" stroke-dasharray="8 5"/>`+TT(PX(50),34,'LL = 50','sym2')+TT(PX(48),PY(55),'← L ต่ำ','tk',undefined,'end')+TT(PX(52),PY(55),'H สูง →','tk',undefined,'start')+`</g>`;
+   s+=`<g class="st" data-s="3">`+TT(PX(36),PY(17),'CL','sym2')+TT(PX(70),PY(46),'CH','sym2')+TT(PX(38),PY(3),'ML','sym2')+TT(PX(80),PY(12),'MH','sym2')+`</g>`;
+   s+=`<g class="st pop" data-s="4"><circle cx="${PX(LL)}" cy="${PY(LL-24)}" r="10" fill="#1E8A4C" stroke="#fff" stroke-width="3"/></g>`+CO(4,PX(LL),PY(LL-24),PX(80),PY(24),`ดินเรา: LL ${LL}, PI ${LL-24} → CH`,{w:230});
+   return s; })(),
+  steps:[{cap:'เมื่อรู้ LL กับ PI แล้ว เอาไปจุดบนแผนภูมิความเป็นพลาสติก แกนนอนคือ LL แกนตั้งคือ PI',say:'เมื่อรู้ แอลแอล กับ พีไอ แล้ว เอาไปจุดบนแผนภูมิความเป็นพลาสติก แกนนอนคือ แอลแอล แกนตั้งคือ พีไอ'},{cap:'เส้นสีแดงคือเส้น A จุดที่อยู่เหนือเส้น A เป็นดินเหนียว ใช้อักษร C ใต้เส้น A เป็นดินตะกอนทราย ใช้อักษร M',say:'เส้นสีแดงคือ เส้นเอ จุดที่อยู่เหนือเส้นเอ เป็นดินเหนียว ใช้อักษร ซี ใต้เส้นเอ เป็นดินตะกอนทราย ใช้อักษร เอ็ม'},{cap:'เส้นประสีน้ำเงินคือ LL เท่ากับ 50 ถ้า LL น้อยกว่า 50 ใช้อักษร L แปลว่าต่ำ ถ้าตั้งแต่ 50 ขึ้นไป ใช้อักษร H แปลว่าสูง',say:'เส้นประสีน้ำเงิน คือ แอลแอล เท่ากับห้าสิบ ถ้าน้อยกว่าห้าสิบ ใช้อักษร แอล แปลว่าต่ำ ถ้าตั้งแต่ห้าสิบขึ้นไป ใช้อักษร เอช แปลว่าสูง'},{cap:'จึงแบ่งดินเม็ดละเอียดได้ 4 กลุ่มหลัก คือ CL CH ML และ MH',say:'จึงแบ่งดินเม็ดละเอียดได้ สี่กลุ่มหลัก คือ ซีแอล ซีเอช เอ็มแอล และ เอ็มเอช'},{cap:`ดินของเรา LL ${LL} PI ${LL-24} อยู่เหนือเส้น A และ LL เกิน 50 จึงเป็น CH ดินเหนียวพลาสติกสูง ไม่ควรใช้ทำคันทางโดยตรง`,say:`ดินของเรา แอลแอล ${LL} พีไอ ${LL-24} อยู่เหนือเส้นเอ และเกินห้าสิบ จึงเป็น ซีเอช ดินเหนียวพลาสติกสูง ไม่ควรใช้ทำคันทางโดยตรง`}]},
+
+ {title:'เช็กความเข้าใจ', check:{stem:'ดินมี LL = 40% และ PI = 22% จุดอยู่เหนือเส้น A ดินนี้จำแนกเป็นกลุ่มใด',opts:{'ก':'CL','ข':'CH','ค':'ML','ง':'MH'},ans:'ก',why:{'ข':'H ใช้เมื่อ LL ตั้งแต่ 50 ขึ้นไป แต่ข้อนี้ LL = 40','ค':'M ใช้เมื่อจุดอยู่ใต้เส้น A','ง':'จุดอยู่เหนือเส้น A และ LL ต่ำกว่า 50'},expl:'เหนือเส้น A → C · LL < 50 → L · จึงเป็น CL ดินเหนียวพลาสติกต่ำ'},
+  steps:[{cap:'ใช้แผนภูมิที่เพิ่งเรียนตอบข้อนี้ครับ'}]},
+
+ {title:'สรุปทั้งบท', svg:
+   `<g class="st" data-s="0"><rect x="14" y="50" width="146" height="220" rx="14" class="sumcard"/>`+casa(28,70).replace('<g class=""','<g transform="translate(28 70) scale(.34) translate(-28 -70)"')+TT(87,200,'① LL','eqb')+TT(87,228,'ถ้วยเคาะ','tk')+TT(87,250,'ปิดที่ 25 ครั้ง','lg')+`</g>`+
+   `<g class="st" data-s="1"><rect x="170" y="50" width="146" height="220" rx="14" class="sumcard"/><rect x="190" y="130" width="106" height="10" rx="5" fill="#8B6A45"/><path d="M220 128 l3 14 M260 128 l-3 14" stroke="#fff" stroke-width="2"/>`+TT(243,200,'② PL','eqb')+TT(243,228,'คลึงเส้น','tk')+TT(243,250,'3 มม. แล้วแตก','lg')+`</g>`+
+   `<g class="st" data-s="2"><rect x="326" y="50" width="146" height="220" rx="14" class="sumcard"/>`+TT(399,140,'LL − PL','eqb')+TT(399,200,'③ PI','eqb')+TT(399,228,'ช่วงปั้นได้','tk')+TT(399,250,'มาก = บวมหดมาก','lg')+`</g>`+
+   `<g class="st" data-s="3"><rect x="482" y="50" width="146" height="220" rx="14" class="sumcard"/><line x1="500" y1="150" x2="610" y2="96" stroke="#C0392B" stroke-width="3"/><line x1="555" y1="80" x2="555" y2="160" stroke="#1F6FA8" stroke-width="2" stroke-dasharray="5 4"/>`+TT(555,200,'④ จำแนก','eqb')+TT(555,228,'เส้น A + LL 50','tk')+TT(555,250,'CL CH ML MH','lg')+`</g>`+
+   TT(320,320,'พร้อมลงมือเคาะถ้วยแล้ว!','cap2',4),
+  steps:[{cap:'สรุปบทนี้ หนึ่ง หาค่า LL ด้วยถ้วยคาซากรานเด ความชื้นที่ร่องปิดที่ 25 ครั้ง',say:'สรุปบทนี้ หนึ่ง หาค่า แอลแอล ด้วยถ้วยคาซากรานเด คือความชื้นที่ร่องปิดที่ ยี่สิบห้าครั้ง'},{cap:'สอง หาค่า PL ด้วยการคลึงเส้นดินจนเล็ก 3 มิลลิเมตรแล้วเริ่มแตก',say:'สอง หาค่า พีแอล ด้วยการคลึงเส้นดินจนเล็ก สามมิลลิเมตร แล้วเริ่มแตก'},{cap:'สาม PI เท่ากับ LL ลบ PL ยิ่งมากดินยิ่งบวมหดตัวมาก',say:'สาม พีไอ เท่ากับ แอลแอล ลบ พีแอล ยิ่งมาก ดินยิ่งบวมหดตัวมาก'},{cap:'สี่ เอา LL กับ PI ไปจุดบนแผนภูมิ ดูเส้น A กับเส้น LL 50 ก็จำแนกดินได้',say:'สี่ เอา แอลแอล กับ พีไอ ไปจุดบนแผนภูมิ ดูเส้นเอ กับเส้นห้าสิบ ก็จำแนกดินได้'},{cap:'เข้าใจแล้ว ไปลองเคาะถ้วยในห้องแล็บกันเลย'}]},
+ ];
+})();
+LEVELS[1].lesson=L2_LESSON; LEVELS[1].lessonMin=6;
 // ================= screens =================
 const STATIONS=[
  {id:'soil',name:'ห้องแล็บดิน',x:140,y:300,open:true,icon:'lab'},
