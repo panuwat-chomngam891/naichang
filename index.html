@@ -392,7 +392,9 @@ function beep(kind){ if(!S.settings.sfx) return; try{ AC=AC||new (window.AudioCo
 let VOICE=null;
 function pickVoice(){ try{ VOICE=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang))||null; }catch(e){VOICE=null;} }
 try{ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } }catch(e){}
-function speak(text,rate=1,onend){ try{ if(!S.settings.voice||!('speechSynthesis' in window)) return false; if(!VOICE) pickVoice(); if(!VOICE) return false; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='th-TH'; u.voice=VOICE; u.rate=rate; if(onend){u.onend=onend;u.onerror=onend;} speechSynthesis.speak(u); return true; }catch(e){ return false; } }
+function speak(text,rate=1,onend){ try{ if(!S.settings.voice||!('speechSynthesis' in window)) return false; if(!VOICE) pickVoice(); const ss=speechSynthesis; if(ss.speaking||ss.pending) ss.cancel(); try{ss.resume();}catch(e){} const u=new SpeechSynthesisUtterance(text); u.lang='th-TH'; if(VOICE) u.voice=VOICE; u.rate=rate; u.volume=1; if(onend){u.onend=onend;u.onerror=onend;} setTimeout(()=>{ try{ ss.speak(u); }catch(e){} },ss.speaking?120:0); return true; }catch(e){ return false; } }
+function ttsInfo(){ try{ const vs=speechSynthesis.getVoices(); const th=vs.filter(v=>/^th/i.test(v.lang)); return {n:vs.length,th:th.map(v=>v.name)}; }catch(e){ return {n:-1,th:[]}; } }
+function inApp(){ return /Line\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent||''); }
 function hush(){ try{speechSynthesis.cancel();}catch(e){} }
 const plain=t=>String(t).replace(/<[^>]+>/g,'');
 
@@ -458,7 +460,7 @@ function lessonPlayer(el, scenes, onDone, {doneLabel='เข้าใจแล�
  document.addEventListener('keydown',kh);
  { let sx=null,sy=0; const st=q('#lp-s'); st.addEventListener('touchstart',ev=>{const p=ev.touches[0]; sx=p.clientX; sy=p.clientY;},{passive:true}); st.addEventListener('touchend',ev=>{ if(sx===null) return; const p=ev.changedTouches[0], dx=p.clientX-sx, dy=p.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){ const b=dx<0?q('#lp-next'):q('#lp-prev'); if(b&&!b.disabled) b.click(); } },{passive:true}); }
  const hasTTS='speechSynthesis' in window;
-const note=()=>{ q('#lp-n').textContent=voiceKey&&typeof VOICE_PACK!=='undefined'&&VOICE_PACK[voiceKey+'-0-0']&&S.settings.voice?'กด "เล่นพร้อมเสียง" เพื่อฟังเสียงบรรยาย หรือกด "ถัดไป" เพื่ออ่านทีละประโยค':!S.settings.voice?'ปิดเสียงไว้ในหน้าตั้งค่า กด "ถัดไป" เพื่ออ่านทีละประโยค':!hasTTS||!VOICE?'เครื่องนี้ยังไม่มีเสียงภาษาไทย (Windows: Settings › Time & Language › Speech › เพิ่มภาษาไทย หรือเปิดไฟล์นี้ด้วย Microsoft Edge) ระหว่างนี้คำบรรยายจะเลื่อนเอง':'กด "ถัดไป" หรือ "ย้อน" เพื่อฟังทีละประโยค'; };
+const note=()=>{ q('#lp-n').textContent=voiceKey&&typeof VOICE_PACK!=='undefined'&&VOICE_PACK[voiceKey+'-0-0']&&S.settings.voice?'กด "เล่นพร้อมเสียง" เพื่อฟังเสียงบรรยาย หรือกด "ถัดไป" เพื่ออ่านทีละประโยค':!S.settings.voice?'ปิดเสียงไว้ในหน้าตั้งค่า กด "ถัดไป" เพื่ออ่านทีละประโยค':!hasTTS||inApp()?'เบราว์เซอร์นี้อ่านเสียงไม่ได้ (ถ้าเปิดจาก LINE/Facebook ให้กด ⋮ › เปิดใน Chrome หรือ Safari) ระหว่างนี้คำบรรยายจะเลื่อนเอง':!VOICE?'ถ้าไม่มีเสียง: เพิ่มภาษาไทยในการตั้งค่าเสียงพูดของเครื่อง หรือทดสอบได้ที่หน้าตั้งค่า › ทดสอบเสียง · กด "เล่นพร้อมเสียง" เพื่อเริ่ม'+'':false?' (Windows: Settings › Time & Language › Speech › เพิ่มภาษาไทย หรือเปิดไฟล์นี้ด้วย Microsoft Edge) ระหว่างนี้คำบรรยายจะเลื่อนเอง':'กด "ถัดไป" หรือ "ย้อน" เพื่อฟังทีละประโยค'; };
  note(); setTimeout(()=>{pickVoice();note();},700);
  P.solved={};
  function draw(){ const s=scenes[P.sc]; q('#lp-t').textContent=`${P.sc+1}/${scenes.length} · ${s.title}`;
@@ -481,7 +483,7 @@ const note=()=>{ q('#lp-n').textContent=voiceKey&&typeof VOICE_PACK!=='undefined
   const nx=()=>{ if(tok!==P.tok||!P.playing) return; adv(); };
   const b64=S.settings.voice&&typeof VOICE_PACK!=='undefined'&&VOICE_PACK[vk()];
   if(b64){ const a=audioEl(); AUD=a; a.onended=()=>{clearTimeout(P.tm);P.tm=setTimeout(nx,500);}; a.onerror=()=>{clearTimeout(P.tm);P.tm=setTimeout(nx,ms);}; a.src='data:audio/mpeg;base64,'+b64; a.play().catch(()=>{P.tm=setTimeout(nx,ms);}); P.tm=setTimeout(nx,ms*3+4000); return; }
-  if(S.settings.voice&&VOICE){ speak(txt,P.rate,()=>{clearTimeout(P.tm);P.tm=setTimeout(nx,450);}); P.tm=setTimeout(nx,ms*2.2+2500); } else P.tm=setTimeout(nx,ms); }
+  if(S.settings.voice&&hasTTS){ const t0=Date.now(); speak(txt,P.rate,()=>{clearTimeout(P.tm);P.tm=setTimeout(nx,Math.max(450,ms*0.6-(Date.now()-t0)));}); P.tm=setTimeout(nx,ms*2.2+2500); } else P.tm=setTimeout(nx,ms); }
  function go(sc,st){ const ch=sc!==P.sc||!q('#lp-s').firstChild; P.sc=sc;P.st=st; if(ch){draw();requestAnimationFrame(()=>requestAnimationFrame(step));} else step(); if(P.playing) narrate(); else stop(); }
  function adv(){ const s=scenes[P.sc]; if(s.check&&!P.solved[P.sc]){ P.playing=false; stop(); upd(); toast('ตอบคำถามก่อนไปต่อนะ'); return; } if(P.st<s.steps.length-1) go(P.sc,P.st+1); else if(P.sc<scenes.length-1) go(P.sc+1,0); else { P.playing=false; stop(); upd(); q('#lp-done').focus(); } }
  function back(){ if(P.st>0) go(P.sc,P.st-1); else if(P.sc>0) go(P.sc-1,scenes[P.sc-1].steps.length-1); }
@@ -1774,12 +1776,12 @@ SCREENS.settings=()=>{
   <div class="card stack"><b>สำรองความคืบหน้า</b><p class="small muted" style="margin:0">ความคืบหน้าเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าจะล้างประวัติเบราว์เซอร์หรือย้ายเครื่อง ให้บันทึกไฟล์สำรองไว้ก่อน แล้วค่อยนำเข้าทีหลัง</p><div class="row"><button class="btn" type="button" id="s-ex">บันทึกไฟล์สำรอง</button><label class="btn" for="s-im">นำเข้าไฟล์สำรอง</label><input type="file" id="s-im" accept=".json,application/json" class="hide"></div></div>
   <div class="card stack"><b>เครดิต</b><p class="small muted" style="margin:0">เสียงบรรยายสร้างด้วย ElevenLabs (elevenlabs.io) · ภาพพิกเซลสร้างด้วย PixelLab (pixellab.ai) · ใช้เพื่อการทบทวนส่วนตัว ไม่ใช่เชิงพาณิชย์</p></div>
   <div class="card stack"><b>เริ่มใหม่ทั้งหมด</b><div class="row"><button class="btn" type="button" id="s-r">ล้างความคืบหน้า</button><span id="s-rc"></span></div></div></div>`;
- const vn=()=>{ $('#s-vn').textContent=VOICE?'พบเสียงภาษาไทย: '+VOICE.name:'ยังไม่พบเสียงภาษาไทยในเครื่องนี้ (แนะนำเปิดด้วย Microsoft Edge)'; }; vn(); setTimeout(()=>{pickVoice();vn();},700);
+ const vn=()=>{ const i=ttsInfo(); $('#s-vn').textContent=!('speechSynthesis' in window)||inApp()?'เบราว์เซอร์นี้อ่านเสียงไม่ได้ — ถ้าเปิดจาก LINE/Facebook ให้กด ⋮ › เปิดใน Chrome/Safari':VOICE?'พบเสียงภาษาไทย: '+VOICE.name:'ไม่พบชื่อเสียงไทยในรายการ ('+i.n+' เสียง) — กดทดสอบดูก่อน ถ้าเงียบให้เพิ่มภาษาไทยในการตั้งค่าเสียงพูดของเครื่อง'; }; vn(); setTimeout(()=>{pickVoice();vn();},700);
  $('#s-v').addEventListener('change',e=>{S.settings.voice=e.target.checked;save();});
  $('#s-fab').addEventListener('click',()=>{ delete S.settings.fab; save(); const f=$('#calc-fab'); if(f) Object.assign(f.style,{left:'',top:'',right:'',bottom:''}); toast('ย้ายปุ่มกลับที่เดิมแล้ว'); });
  $('#s-u').addEventListener('change',e=>{S.settings.unlockAll=e.target.checked;save();toast(e.target.checked?'ปลดล็อกทุกด่านแล้ว':'กลับไปปลดล็อกทีละด่าน');});
  $('#s-s').addEventListener('change',e=>{S.settings.sfx=e.target.checked;save();});
- $('#s-t').addEventListener('click',()=>{ if(!speak('สวัสดีครับ ผมคือพี่เลี้ยงของคุณ พร้อมลุยงานแล้ว')) toast('ยังไม่พบเสียงภาษาไทย'); });
+ $('#s-t').addEventListener('click',()=>{ if(!S.settings.voice){toast('เปิด "เสียงบรรยายภาษาไทย" ก่อน');return;} if(!speak('สวัสดีครับ ผมคือพี่เลี้ยงของคุณ พร้อมลุยงานแล้ว')) toast('เบราว์เซอร์นี้อ่านเสียงไม่ได้'); else toast('ถ้าไม่ได้ยิน: เช็กเสียงเครื่อง ปิดโหมดเงียบ หรือเปิดใน Chrome'); });
  $('#s-ex').addEventListener('click',()=>{ const b=new Blob([JSON.stringify(S)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='นายช่างมือใหม่-สำรอง-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); toast('บันทึกไฟล์สำรองแล้ว ดูในโฟลเดอร์ดาวน์โหลด'); });
  $('#s-im').addEventListener('change',e=>{ const file=e.target.files[0]; if(!file) return; file.text().then(t=>{ try{ const o=JSON.parse(t); if(!o||typeof o!=='object'||!o.stars) throw 0; S=Object.assign(blank(),o); save(); toast('นำเข้าเรียบร้อย'); go('map'); }catch(err){ toast('ไฟล์นี้ไม่ใช่ไฟล์สำรองของเกม'); } }); });
  $('#s-r').addEventListener('click',()=>{ $('#s-rc').innerHTML='<button class="btn sm" type="button" id="s-ry" style="border-color:var(--red);color:var(--red)">ยืนยันลบทั้งหมด</button>'; $('#s-ry').addEventListener('click',()=>{ S=blank(); save(); go('map'); }); });
