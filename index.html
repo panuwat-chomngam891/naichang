@@ -28,7 +28,7 @@ h1{font-size:1.5rem}h2{font-size:1.25rem}h3{font-size:1.08rem}
 .tnav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .tnav button{background:transparent;border:1px solid rgba(255,255,255,.3);border-radius:8px;color:#fff;padding:5px 10px;cursor:pointer;font-size:.88rem}
 .tnav button:hover{border-color:var(--yellow)}
-main{max-width:1000px;margin:0 auto;padding:14px 14px 40px}
+main{max-width:1000px;margin:0 auto;padding:14px 14px 150px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;text-align:center}
 .btn:hover{border-color:var(--ink)}
 .btn.pri{background:var(--yellow);border-color:#C99700;color:#2a2100}
@@ -85,9 +85,50 @@ svg{display:block}
  .bubble{font-size:.95rem;padding:8px 11px;max-height:32vh;overflow:auto}
  .calc-fab{bottom:auto;top:50%;right:8px;width:54px;height:54px;padding:0;justify-content:center;border-radius:50%}
  .calc-fab span{display:none}
- .credit{margin-bottom:200px}
-}
+ }
 @media (prefers-reduced-motion:no-preference){.vsvg .show .cupb{animation:cupb .55s ease-in infinite}@keyframes cupb{0%,100%{transform:translateY(0)}35%{transform:translateY(-12px)}45%{transform:translateY(0)}}}
+
+/* ===== layout: mobile ===== */
+.bnav{display:none}
+@media (max-width:700px){
+ .top{flex-wrap:nowrap;gap:8px;padding:6px 10px;transition:transform .25s ease}
+ .top.hid{transform:translateY(-110%)}
+ .top .logo .hat{width:30px;height:30px} .top .logo .small{display:none} .top .logo b{font-size:.95rem}
+ .tnav{display:none}
+ .rank{margin-left:auto;font-size:.78rem;padding:3px 8px;white-space:nowrap;overflow:hidden}
+ .rank span:last-child:not(.st){display:none}
+ .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--asphalt);border-top:3px solid var(--yellow);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+ .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#cfd6dc;font-size:.72rem;padding:4px 0;cursor:pointer}
+ .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .bnav button.on{color:var(--yellow)}
+ .mentor{bottom:calc(58px + env(safe-area-inset-bottom))}
+ main{padding-bottom:230px}
+ .lp-stage{margin:0 -10px}
+ .lp .row .btn{min-height:46px}
+ .opt{min-height:52px}
+}
+/* ===== layout: desktop sidebar ===== */
+@media (min-width:1100px){
+ body{padding-left:214px}
+ .top{position:fixed;left:0;top:0;bottom:0;width:214px;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:14px;padding:16px 12px;border-bottom:0;border-right:4px solid var(--yellow);box-sizing:border-box}
+ .rank{flex-direction:column;align-items:flex-start;border-radius:12px;gap:2px}
+ .tnav{margin:6px 0 0;flex-direction:column;gap:6px}
+ .tnav button{text-align:left;padding:10px 12px;font-size:.98rem}
+ .tnav button.on{background:rgba(242,183,5,.16);border-color:var(--yellow)}
+ .mentor{left:214px}
+ .credit{margin-left:214px}
+}
+@media (min-width:1280px){
+ body:not(.calc-open) .lp{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:18px;align-items:start}
+ body:not(.calc-open) .lp>.row:first-child{grid-column:1/-1}
+ body:not(.calc-open) .lp>#lp-s{grid-column:1;grid-row:2/span 4}
+ body:not(.calc-open) .lp>#lp-c,body:not(.calc-open) .lp>.lp-bar,body:not(.calc-open) .lp>.row:not(:first-child),body:not(.calc-open) .lp>#lp-n,body:not(.calc-open) .lp>.kbd-hint{grid-column:2}
+ .modal>.card:has(.lp){max-width:1180px}
+ body:not(.calc-open) .lp>#lp-c{min-height:150px;font-size:1.2rem}
+ body:not(.calc-open) .lp>.row:not(:first-child){flex-wrap:wrap}
+ body:not(.calc-open) .lp>.row:not(:first-child) #lp-done{width:100%}
+}
+.kbd-hint{display:none} @media (hover:hover) and (min-width:701px){.kbd-hint{display:inline}}
 /* stage */
 .stage{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
 .stage svg{width:100%;height:auto}
@@ -214,7 +255,7 @@ svg text{font-family:var(--font)}
  body.calc-open .mentor{display:none}
 }
 @media (prefers-reduced-motion:no-preference){input.flash{animation:fl .7s}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 5px #F2B705}}}
-.credit{text-align:center;font-size:.7rem;color:var(--muted);margin:0 0 170px;opacity:.8}
+.credit{text-align:center;font-size:.7rem;color:var(--muted);margin:0 0 30px;opacity:.8}
 </style>
 </head>
 <body>
@@ -223,6 +264,7 @@ svg text{font-family:var(--font)}
  <div class="rank" id="rank"></div>
  <nav class="tnav"><button type="button" data-go="map">แผนผังไซต์</button><button type="button" data-go="library">คลังบทเรียน</button><button type="button" data-go="cards">บัตรคำ</button><button type="button" data-go="notebook">สมุดข้อผิด</button><button type="button" data-go="settings">ตั้งค่า/สำรอง</button></nav>
 </header>
+<nav class="bnav" aria-label="เมนูหลัก"><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>แผนผัง</span></button><button type="button" data-go="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg><span>บทเรียน</span></button><button type="button" data-go="cards"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg><span>บัตรคำ</span></button><button type="button" data-go="notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6 M9 12h6 M9 16h3"/></svg><span>ข้อผิด</span></button><button type="button" data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>ตั้งค่า</span></button></nav>
 <main id="main"></main>
 <div class="mentor hide" id="mentor"><div class="inner"><svg class="ava" viewBox="0 0 60 60" role="button" aria-label="ย่อหรือขยายพี่เลี้ยง"><title>แตะเพื่อย่อหรือขยาย</title><circle cx="30" cy="34" r="20" fill="#E9C9A3"/><path d="M8 28 Q8 8 30 8 Q52 8 52 28 Z" fill="#F2B705" stroke="#2a2100" stroke-width="1.5"/><rect x="5" y="26" width="50" height="5" rx="2.5" fill="#F2B705" stroke="#2a2100" stroke-width="1.5"/><circle cx="23" cy="38" r="2.4" fill="#2a2a2a"/><circle cx="37" cy="38" r="2.4" fill="#2a2a2a"/><path d="M23 46 Q30 51 37 46" fill="none" stroke="#2a2a2a" stroke-width="2" stroke-linecap="round"/></svg><div class="bubble" id="bubble"></div><button class="btn sm sbtn" type="button" id="m-say">ฟัง</button></div></div>
 <div id="calc-root"></div><p class="credit">เสียงบรรยาย: ElevenLabs (elevenlabs.io) · ภาพ: PixelLab</p><div id="modal-root"></div>
@@ -400,11 +442,14 @@ function lessonPlayer(el, scenes, onDone, {doneLabel='เข้าใจแล�
  const P={sc:0,st:0,playing:false,tok:0,rate:1};
  const vk=()=>voiceKey?`${voiceKey}-${P.sc}-${P.st}`:'';
  const total=scenes.reduce((a,s)=>a+s.steps.length,0);
- el.innerHTML=`<div class="stack"><div class="row" style="justify-content:space-between"><b id="lp-t"></b><span class="small muted" id="lp-pos"></span></div>
+ el.innerHTML=`<div class="stack lp"><div class="row" style="justify-content:space-between"><b id="lp-t"></b><span class="small muted" id="lp-pos"></span></div>
   <div class="lp-stage" id="lp-s"></div><div class="lp-cap" id="lp-c" aria-live="polite"></div><div class="lp-bar"><i id="lp-b"></i></div>
   <div class="row"><button class="btn" type="button" id="lp-prev">ย้อน</button><button class="btn pri" type="button" id="lp-play" style="min-width:150px">เล่นพร้อมเสียง</button><button class="btn" type="button" id="lp-next">ถัดไป</button><span style="flex:1"></span><button class="btn go" type="button" id="lp-done">${doneLabel}</button></div>
-  <p class="small muted" id="lp-n"></p></div>`;
+  <p class="small muted" id="lp-n"></p><p class="small muted kbd-hint">คีย์ลัด: ← → เลื่อนประโยค · Space เล่น/หยุด</p></div>`;
  const q=s=>el.querySelector(s);
+ const kh=ev=>{ if(!document.body.contains(el)){document.removeEventListener('keydown',kh);return;} const t=ev.target; if(t&&t.matches&&t.matches('input,textarea,select')) return; if(document.querySelector('#calc-root .calc')&&/^[0-9]$/.test(ev.key)) return; const b=ev.key==='ArrowRight'?q('#lp-next'):ev.key==='ArrowLeft'?q('#lp-prev'):(ev.key===' '&&!(t&&t.tagName==='BUTTON'))?q('#lp-play'):null; if(b&&!b.disabled){ ev.preventDefault(); b.click(); } };
+ document.addEventListener('keydown',kh);
+ { let sx=null,sy=0; const st=q('#lp-s'); st.addEventListener('touchstart',ev=>{const p=ev.touches[0]; sx=p.clientX; sy=p.clientY;},{passive:true}); st.addEventListener('touchend',ev=>{ if(sx===null) return; const p=ev.changedTouches[0], dx=p.clientX-sx, dy=p.clientY-sy; sx=null; if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){ const b=dx<0?q('#lp-next'):q('#lp-prev'); if(b&&!b.disabled) b.click(); } },{passive:true}); }
  const hasTTS='speechSynthesis' in window;
 const note=()=>{ q('#lp-n').textContent=voiceKey&&typeof VOICE_PACK!=='undefined'&&VOICE_PACK[voiceKey+'-0-0']&&S.settings.voice?'กด "เล่นพร้อมเสียง" เพื่อฟังเสียงบรรยาย หรือกด "ถัดไป" เพื่ออ่านทีละประโยค':!S.settings.voice?'ปิดเสียงไว้ในหน้าตั้งค่า กด "ถัดไป" เพื่ออ่านทีละประโยค':!hasTTS||!VOICE?'เครื่องนี้ยังไม่มีเสียงภาษาไทย (Windows: Settings › Time & Language › Speech › เพิ่มภาษาไทย หรือเปิดไฟล์นี้ด้วย Microsoft Edge) ระหว่างนี้คำบรรยายจะเลื่อนเอง':'กด "ถัดไป" หรือ "ย้อน" เพื่อฟังทีละประโยค'; };
  note(); setTimeout(()=>{pickVoice();note();},700);
@@ -469,8 +514,9 @@ const starsHTML=(n,lg)=>`<span class="stars${lg?' lg':''}" aria-label="${n} ด�
 
 // ---------- routing ----------
 let CUR=null;
-function go(r){ hush(); if(AUD){try{AUD.pause();}catch(x){} AUD=null;} mentorOff(); $('#modal-root').innerHTML=''; const p=$('#pop-root'); if(p) p.innerHTML=''; if(CUR&&CUR.stop) CUR.stop(); CUR=null; window.scrollTo(0,0); drawRank(); (SCREENS[r]||SCREENS.map)(); }
+function go(r){ hush(); if(AUD){try{AUD.pause();}catch(x){} AUD=null;} mentorOff(); $('#modal-root').innerHTML=''; const p=$('#pop-root'); if(p) p.innerHTML=''; if(CUR&&CUR.stop) CUR.stop(); CUR=null; window.scrollTo(0,0); drawRank(); document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(SCREENS[r]?r:'map'))); const tp=document.querySelector('.top'); if(tp) tp.classList.remove('hid'); (SCREENS[r]||SCREENS.map)(); }
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+{ let ly=0; addEventListener('scroll',()=>{ const y=scrollY, tp=document.querySelector('.top'); if(!tp||innerWidth>700){ly=y;return;} if(y>ly+8&&y>60) tp.classList.add('hid'); else if(y<ly-8||y<40) tp.classList.remove('hid'); ly=y; },{passive:true}); }
 $('#go-map').addEventListener('click',()=>go('map'));
 const M=()=>$('#main');
 document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=file])')) setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),50); });
@@ -1243,7 +1289,7 @@ SCREENS.map=()=>{
  else if(due) mentor(`มีข้อสอบที่เคยผิดรอทวนอยู่ <b>${due} ข้อ</b> กดเมนู "สมุดข้อผิด" ด้านบนได้เลย`);
 };
 function nextHint(){ const nx=LEVELS.find((l,i)=>unlocked(i)&&!(S.stars[l.id]>=1)); if(nx) return `ด่านถัดไป: ${nx.title}`; const low=LEVELS.find(l=>(S.stars[l.id]||0)<3); return low?`เก็บดาวให้ครบ: ${low.title} (${S.stars[low.id]} ดาว)`:'ได้ครบ 15 ดาวแล้ว เล่นซ้ำได้ ตัวเลขสุ่มใหม่ทุกรอบ'; }
-const unlocked=i=>i===0||(S.stars[LEVELS[i-1].id]||0)>=1;
+const unlocked=i=>i===0||S.settings.unlockAll||(S.stars[LEVELS[i-1].id]||0)>=1;
 SCREENS.chapter=()=>{
  mentorOff();
  const n=LEVELS.reduce((a,l)=>a+(S.stars[l.id]||0),0);
@@ -1338,12 +1384,13 @@ SCREENS.notebook=()=>{
 };
 SCREENS.settings=()=>{
  M().innerHTML=`<div class="stack"><h1>ตั้งค่าและสำรองข้อมูล</h1>
-  <div class="card stack"><label class="row"><input type="checkbox" id="s-v" ${S.settings.voice?'checked':''}> เสียงบรรยายภาษาไทย</label><label class="row"><input type="checkbox" id="s-s" ${S.settings.sfx?'checked':''}> เสียงเอฟเฟกต์</label><div class="row"><button class="btn sm" type="button" id="s-t">ทดสอบเสียงอ่าน</button><span class="small muted" id="s-vn"></span></div></div>
+  <div class="card stack"><label class="row"><input type="checkbox" id="s-v" ${S.settings.voice?'checked':''}> เสียงบรรยายภาษาไทย</label><label class="row"><input type="checkbox" id="s-s" ${S.settings.sfx?'checked':''}> เสียงเอฟเฟกต์</label><label class="row"><input type="checkbox" id="s-u" ${S.settings.unlockAll?'checked':''}> ปลดล็อกทุกด่าน (เล่นด่านไหนก็ได้ ไม่ต้องเก็บดาวก่อน)</label><div class="row"><button class="btn sm" type="button" id="s-t">ทดสอบเสียงอ่าน</button><span class="small muted" id="s-vn"></span></div></div>
   <div class="card stack"><b>สำรองความคืบหน้า</b><p class="small muted" style="margin:0">ความคืบหน้าเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าจะล้างประวัติเบราว์เซอร์หรือย้ายเครื่อง ให้บันทึกไฟล์สำรองไว้ก่อน แล้วค่อยนำเข้าทีหลัง</p><div class="row"><button class="btn" type="button" id="s-ex">บันทึกไฟล์สำรอง</button><label class="btn" for="s-im">นำเข้าไฟล์สำรอง</label><input type="file" id="s-im" accept=".json,application/json" class="hide"></div></div>
   <div class="card stack"><b>เครดิต</b><p class="small muted" style="margin:0">เสียงบรรยายสร้างด้วย ElevenLabs (elevenlabs.io) · ภาพพิกเซลสร้างด้วย PixelLab (pixellab.ai) · ใช้เพื่อการทบทวนส่วนตัว ไม่ใช่เชิงพาณิชย์</p></div>
   <div class="card stack"><b>เริ่มใหม่ทั้งหมด</b><div class="row"><button class="btn" type="button" id="s-r">ล้างความคืบหน้า</button><span id="s-rc"></span></div></div></div>`;
  const vn=()=>{ $('#s-vn').textContent=VOICE?'พบเสียงภาษาไทย: '+VOICE.name:'ยังไม่พบเสียงภาษาไทยในเครื่องนี้ (แนะนำเปิดด้วย Microsoft Edge)'; }; vn(); setTimeout(()=>{pickVoice();vn();},700);
  $('#s-v').addEventListener('change',e=>{S.settings.voice=e.target.checked;save();});
+ $('#s-u').addEventListener('change',e=>{S.settings.unlockAll=e.target.checked;save();toast(e.target.checked?'ปลดล็อกทุกด่านแล้ว':'กลับไปปลดล็อกทีละด่าน');});
  $('#s-s').addEventListener('change',e=>{S.settings.sfx=e.target.checked;save();});
  $('#s-t').addEventListener('click',()=>{ if(!speak('สวัสดีครับ ผมคือพี่เลี้ยงของคุณ พร้อมลุยงานแล้ว')) toast('ยังไม่พบเสียงภาษาไทย'); });
  $('#s-ex').addEventListener('click',()=>{ const b=new Blob([JSON.stringify(S)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='นายช่างมือใหม่-สำรอง-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove(); toast('บันทึกไฟล์สำรองแล้ว ดูในโฟลเดอร์ดาวน์โหลด'); });
