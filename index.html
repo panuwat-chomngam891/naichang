@@ -240,6 +240,7 @@ svg text{font-family:var(--font)}
 .tape .tp{background:transparent;border:0;color:#fff;text-align:right;font:500 .9rem var(--mono);cursor:pointer;padding:3px 2px;border-bottom:1px dashed rgba(255,255,255,.15)}
 .tape .tp b{color:#F2B705}
 .calc-fab{position:fixed;right:14px;bottom:112px;z-index:25;display:flex;gap:6px;align-items:center;background:#F2B705;border:2px solid #C99700;color:#2a2100;border-radius:99px;padding:7px 14px 7px 10px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.calc-fab{touch-action:none;user-select:none;-webkit-user-select:none} .calc-fab.dragging{cursor:grabbing;transform:scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:.9}
 .calc-open-btn{border-color:#C99700;background:var(--yellow-soft)}
 @media (min-width:1150px){body.calc-open main{margin-right:330px;margin-left:max(14px,calc((100vw - 1330px)/2))}}
 @media (max-width:1149px){.calc{top:auto;bottom:100px;width:min(300px,calc(100vw - 24px));max-height:70vh}}
@@ -580,7 +581,16 @@ document.addEventListener('keydown',e=>{
  e.preventDefault(); calcKey(k);
 });
 // floating button (always present)
-(()=>{ const b=document.createElement('button'); b.type='button'; b.id='calc-fab'; b.className='calc-fab'; b.setAttribute('aria-label','เปิดเครื่องคิดเลข'); b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2.5" fill="#2E3338"/><rect x="6.5" y="4.5" width="11" height="4.5" rx="1" fill="#B8E986"/><g fill="#F2B705"><circle cx="8.5" cy="12.5" r="1.3"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="15.5" cy="12.5" r="1.3"/><circle cx="8.5" cy="16.5" r="1.3"/><circle cx="12" cy="16.5" r="1.3"/><circle cx="15.5" cy="16.5" r="1.3"/></g></svg><span>เครื่องคิดเลข</span>'; b.addEventListener('click',()=>calcToggle(true)); document.body.appendChild(b); })();
+(()=>{ const b=document.createElement('button'); b.type='button'; b.id='calc-fab'; b.className='calc-fab'; b.setAttribute('aria-label','เปิดเครื่องคิดเลข (กดค้างแล้วลากเพื่อย้ายได้)'); b.title='แตะเพื่อเปิด · ลากเพื่อย้ายตำแหน่ง'; b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2.5" fill="#2E3338"/><rect x="6.5" y="4.5" width="11" height="4.5" rx="1" fill="#B8E986"/><g fill="#F2B705"><circle cx="8.5" cy="12.5" r="1.3"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="15.5" cy="12.5" r="1.3"/><circle cx="8.5" cy="16.5" r="1.3"/><circle cx="12" cy="16.5" r="1.3"/><circle cx="15.5" cy="16.5" r="1.3"/></g></svg><span>เครื่องคิดเลข</span>'; b.addEventListener('click',e=>{ if(b._drag){ e.preventDefault(); b._drag=false; return; } calcToggle(true); }); document.body.appendChild(b); fabPlace(b);
+ let sx,sy,ox,oy,moved=false,id=null;
+ b.addEventListener('pointerdown',e=>{ id=e.pointerId; const r=b.getBoundingClientRect(); sx=e.clientX; sy=e.clientY; ox=r.left; oy=r.top; moved=false; });
+ addEventListener('pointermove',e=>{ if(id!==e.pointerId) return; const dx=e.clientX-sx, dy=e.clientY-sy; if(!moved&&Math.hypot(dx,dy)<8) return; if(!moved){ moved=true; try{b.setPointerCapture(id);}catch(x){} b.classList.add('dragging'); } e.preventDefault(); fabSet(b,ox+dx,oy+dy); });
+ const end=e=>{ if(id!==e.pointerId) return; id=null; b.classList.remove('dragging'); if(moved){ b._drag=true; const r=b.getBoundingClientRect(); S.settings.fab={x:r.left/innerWidth,y:r.top/innerHeight}; save(); setTimeout(()=>{b._drag=false;},300); } };
+ addEventListener('pointerup',end); addEventListener('pointercancel',end);
+ addEventListener('resize',()=>fabPlace(b));
+})();
+function fabSet(b,x,y){ const w=b.offsetWidth, h=b.offsetHeight; x=Math.max(4,Math.min(innerWidth-w-4,x)); y=Math.max(4,Math.min(innerHeight-h-4,y)); Object.assign(b.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'}); }
+function fabPlace(b){ const p=S.settings&&S.settings.fab; if(p) fabSet(b,p.x*innerWidth,p.y*innerHeight); }
 const calcBtn=()=>`<button type="button" class="btn sm calc-open-btn" data-calc="1">เปิดเครื่องคิดเลข</button>`;
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-calc]'); if(b) calcToggle(true); });
 CALC.open=!!S.settings.calc; calcDraw();
@@ -1384,12 +1394,13 @@ SCREENS.notebook=()=>{
 };
 SCREENS.settings=()=>{
  M().innerHTML=`<div class="stack"><h1>ตั้งค่าและสำรองข้อมูล</h1>
-  <div class="card stack"><label class="row"><input type="checkbox" id="s-v" ${S.settings.voice?'checked':''}> เสียงบรรยายภาษาไทย</label><label class="row"><input type="checkbox" id="s-s" ${S.settings.sfx?'checked':''}> เสียงเอฟเฟกต์</label><label class="row"><input type="checkbox" id="s-u" ${S.settings.unlockAll?'checked':''}> ปลดล็อกทุกด่าน (เล่นด่านไหนก็ได้ ไม่ต้องเก็บดาวก่อน)</label><div class="row"><button class="btn sm" type="button" id="s-t">ทดสอบเสียงอ่าน</button><span class="small muted" id="s-vn"></span></div></div>
+  <div class="card stack"><label class="row"><input type="checkbox" id="s-v" ${S.settings.voice?'checked':''}> เสียงบรรยายภาษาไทย</label><label class="row"><input type="checkbox" id="s-s" ${S.settings.sfx?'checked':''}> เสียงเอฟเฟกต์</label><div class="row"><button class="btn sm" type="button" id="s-fab">คืนตำแหน่งปุ่มเครื่องคิดเลข</button></div><label class="row"><input type="checkbox" id="s-u" ${S.settings.unlockAll?'checked':''}> ปลดล็อกทุกด่าน (เล่นด่านไหนก็ได้ ไม่ต้องเก็บดาวก่อน)</label><div class="row"><button class="btn sm" type="button" id="s-t">ทดสอบเสียงอ่าน</button><span class="small muted" id="s-vn"></span></div></div>
   <div class="card stack"><b>สำรองความคืบหน้า</b><p class="small muted" style="margin:0">ความคืบหน้าเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้ ถ้าจะล้างประวัติเบราว์เซอร์หรือย้ายเครื่อง ให้บันทึกไฟล์สำรองไว้ก่อน แล้วค่อยนำเข้าทีหลัง</p><div class="row"><button class="btn" type="button" id="s-ex">บันทึกไฟล์สำรอง</button><label class="btn" for="s-im">นำเข้าไฟล์สำรอง</label><input type="file" id="s-im" accept=".json,application/json" class="hide"></div></div>
   <div class="card stack"><b>เครดิต</b><p class="small muted" style="margin:0">เสียงบรรยายสร้างด้วย ElevenLabs (elevenlabs.io) · ภาพพิกเซลสร้างด้วย PixelLab (pixellab.ai) · ใช้เพื่อการทบทวนส่วนตัว ไม่ใช่เชิงพาณิชย์</p></div>
   <div class="card stack"><b>เริ่มใหม่ทั้งหมด</b><div class="row"><button class="btn" type="button" id="s-r">ล้างความคืบหน้า</button><span id="s-rc"></span></div></div></div>`;
  const vn=()=>{ $('#s-vn').textContent=VOICE?'พบเสียงภาษาไทย: '+VOICE.name:'ยังไม่พบเสียงภาษาไทยในเครื่องนี้ (แนะนำเปิดด้วย Microsoft Edge)'; }; vn(); setTimeout(()=>{pickVoice();vn();},700);
  $('#s-v').addEventListener('change',e=>{S.settings.voice=e.target.checked;save();});
+ $('#s-fab').addEventListener('click',()=>{ delete S.settings.fab; save(); const f=$('#calc-fab'); if(f) Object.assign(f.style,{left:'',top:'',right:'',bottom:''}); toast('ย้ายปุ่มกลับที่เดิมแล้ว'); });
  $('#s-u').addEventListener('change',e=>{S.settings.unlockAll=e.target.checked;save();toast(e.target.checked?'ปลดล็อกทุกด่านแล้ว':'กลับไปปลดล็อกทีละด่าน');});
  $('#s-s').addEventListener('change',e=>{S.settings.sfx=e.target.checked;save();});
  $('#s-t').addEventListener('click',()=>{ if(!speak('สวัสดีครับ ผมคือพี่เลี้ยงของคุณ พร้อมลุยงานแล้ว')) toast('ยังไม่พบเสียงภาษาไทย'); });
