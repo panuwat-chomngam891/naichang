@@ -15,6 +15,10 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+/* ปิดการซูมเมื่อแตะสองครั้ง (iOS) แต่ยังถ่างนิ้วซูมได้ */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+button,a,input,select,label,.calc,.calc *{touch-action:manipulation}
+.calc{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--font)}
 button{font:inherit;color:inherit}
 h1,h2,h3{margin:0;line-height:1.3;font-weight:700;text-wrap:balance}
@@ -249,10 +253,12 @@ svg text{font-family:var(--font)}
  .calc-hd{font-size:.95rem} .calc-x{padding:2px 12px}
  .calc .disp{padding:4px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
  .calc .disp .ex{font-size:1.15rem;min-height:1.4em;order:2} .calc .disp .pv{font-size:.9rem;min-height:0;order:1}
- .calc .keys{gap:5px} .calc .keys button{min-height:40px;font-size:1rem}
+ .calc .keys{gap:4px} .calc .keys button{min-height:36px;font-size:1rem}
  .calc .calc-put{padding:6px;font-size:.95rem}
  .calc .calc-kbd,.calc .tape{display:none}
- body.calc-open{padding-bottom:380px}
+ body.calc-open{padding-bottom:var(--calc-h,380px)}
+ .calc.mini .keys,.calc.mini .calc-put{display:none}
+ .calc-hd .calc-btns{display:flex;gap:6px}
  body.calc-open .mentor{display:none}
 }
 @media (prefers-reduced-motion:no-preference){input.flash{animation:fl .7s}@keyframes fl{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 5px #F2B705}}}
@@ -522,7 +528,7 @@ $('#go-map').addEventListener('click',()=>go('map'));
 const M=()=>$('#main');
 document.addEventListener('focusin',e=>{ if(e.target.matches&&e.target.matches('input:not([type=range]):not([type=checkbox]):not([type=file])')) setTimeout(()=>e.target.scrollIntoView({block:'center',behavior:'smooth'}),50); });
 // ================= calculator (docked on wide screens, floating on small) =================
-const CALC={open:false,ex:'',ans:null,hist:[],target:null};
+const CALC={open:false,mini:false,ex:'',ans:null,hist:[],target:null};
 const CALC_KEYS=[['C','c fn'],['⌫','c fn'],['(','c'],[')','c'],['÷','c op'],
  ['7','c n'],['8','c n'],['9','c n'],['x²','c fn'],['×','c op'],
  ['4','c n'],['5','c n'],['6','c n'],['√','c fn'],['−','c op'],
@@ -540,8 +546,8 @@ function calcDraw(){
  const r=$('#calc-root'); document.body.classList.toggle('calc-open',CALC.open); const fab=$('#calc-fab'); if(fab) fab.classList.toggle('hide',CALC.open);
  if(!CALC.open){ r.innerHTML=''; return; }
  let prev=''; try{ if(CALC.ex&&/[0-9)]$|²$|%$|Ans$/.test(CALC.ex)) prev='= '+fmtN(calcEval(CALC.ex)); }catch(e){}
- r.innerHTML=`<aside class="calc" role="dialog" aria-label="เครื่องคิดเลข">
-  <div class="calc-hd"><b>เครื่องคิดเลข</b><button type="button" class="calc-x" id="c-x" aria-label="ปิดเครื่องคิดเลข">ซ่อน</button></div>
+ r.innerHTML=`<aside class="calc${CALC.mini?' mini':''}" role="dialog" aria-label="เครื่องคิดเลข">
+  <div class="calc-hd"><b>เครื่องคิดเลข</b><span class="calc-btns">${innerWidth<=700?`<button type="button" class="calc-x" id="c-mini">${CALC.mini?'ขยาย ▲':'ย่อ ▼'}</button>`:''}<button type="button" class="calc-x" id="c-x" aria-label="ปิดเครื่องคิดเลข">ซ่อน</button></span></div>
   <div class="disp"><div class="ex" id="c-ex">${esc(CALC.ex)||'<span style="opacity:.45">พิมพ์ตัวเลข...</span>'}</div><div class="pv">${prev}</div></div>
   <div class="keys">${CALC_KEYS.map(([k,c])=>`<button type="button" class="${c}${k==='='?' wide':''}" data-k="${k}">${k}</button>`).join('')}</div>
   <button type="button" class="btn sm calc-put" id="c-put" ${CALC.ans===null?'disabled':''}>ใส่ผลลัพธ์ในช่องคำตอบ${CALC.ans!==null?` (${fmtN(CALC.ans)})`:''}</button>
@@ -551,6 +557,8 @@ function calcDraw(){
  r.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>calcKey(b.dataset.k)));
  r.querySelectorAll('.tp').forEach(b=>b.addEventListener('click',()=>{ CALC.ex+=b.dataset.v; calcDraw(); }));
  $('#c-x').addEventListener('click',()=>calcToggle(false));
+ const cm=$('#c-mini'); if(cm) cm.addEventListener('click',()=>{ CALC.mini=!CALC.mini; calcDraw(); });
+ calcFit();
  $('#c-put').addEventListener('click',calcPut);
 }
 function calcKey(k){
@@ -569,6 +577,9 @@ function calcPut(){
  if(!t||!document.body.contains(t)){ toast('แตะช่องคำตอบที่จะใส่ก่อน แล้วกดปุ่มนี้อีกครั้ง'); return; }
  t.value=fmtN(v); t.dispatchEvent(new Event('input',{bubbles:true})); t.focus(); t.classList.add('flash'); setTimeout(()=>t.classList.remove('flash'),700); toast('ใส่ '+fmtN(v)+' แล้ว');
 }
+// เว้นที่ด้านล่างหน้าให้เท่าความสูงเครื่องคิดเลขจริง
+function calcFit(){ const el=document.querySelector('.calc'); if(!el) return; document.body.style.setProperty('--calc-h',(el.offsetHeight+24)+'px'); }
+let calcW=innerWidth; addEventListener('resize',()=>{ if(!CALC.open) return; if(innerWidth!==calcW){ calcW=innerWidth; calcDraw(); } else calcFit(); });
 function calcToggle(on){ CALC.open=on===undefined?!CALC.open:on; S.settings.calc=CALC.open; save(); calcDraw(); }
 function toggleCalc(){ calcToggle(); }
 document.addEventListener('focusin',e=>{ const t=e.target; if(t&&t.matches&&t.matches('input:not([type=range]):not([type=checkbox]):not([type=file])')&&!t.closest('.calc')) CALC.target=t; });
